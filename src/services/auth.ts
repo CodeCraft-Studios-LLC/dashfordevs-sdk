@@ -41,12 +41,30 @@ export class AuthModule {
   __customer: Customer | null;
   _accessToken: string | null;
   _refreshToken: string | null;
+  /**
+   * An organization with HIPAA on asks its customers for two things at sign-in:
+   * the password and a code sent to their mailbox. The server hands back a
+   * short-lived token after the first, and wants it with the second. Both are
+   * kept here, so the site calls the same methods as ever:
+   *
+   *   login({ email, password })   -> { mfa_required: true }            then
+   *   verifyOTP(email, code)       -> signed in
+   *
+   * and for an account that has no password yet:
+   *
+   *   requestOTP(email); verifyOTP(email, code) -> { password_setup_required: true }   then
+   *   setPassword(password)                      -> signed in
+   */
+  _mfaToken: string | null;
+  _setupToken: string | null;
 
   constructor(client: DashClient) {
     this.client = client;
     this.__customer = null;
     this._accessToken = null;
     this._refreshToken = null;
+    this._mfaToken = null;
+    this._setupToken = null;
   }
 
   /**
@@ -113,6 +131,8 @@ export class AuthModule {
   clearTokens(): void {
     this._accessToken = null;
     this._refreshToken = null;
+    this._mfaToken = null;
+    this._setupToken = null;
   }
 
   /** Refresh the access token with the stored refresh token (adopts a rotated refresh token). */
@@ -182,12 +202,23 @@ export class AuthModule {
       throw new Error("email and code are required");
     }
 
+    const body: Record<string, any> = { email, code };
+    // After login() answered `mfa_required` for a HIPAA organization: proof the password was right.
+    if (this._mfaToken) body.mfa_token = this._mfaToken;
+
     const url = `${this.client.baseURL}/api/storefront/auth/verify-otp`;
     const response: any = await this.client._fetch(url, {
       method: "POST",
-      body: JSON.stringify({ email, code }),
+      body: JSON.stringify(body),
     });
 
+    if (response && response.password_setup_required) {
+      // The code was right and the account has no password yet: setPassword() finishes the sign-in.
+      this._setupToken = response.setup_token || null;
+      return response;
+    }
+
+    this._mfaToken = null;
     this._customer = response.customer;
     this._accessToken = response.access_token;
     this._refreshToken = response.refresh_token;
@@ -212,6 +243,10 @@ export class AuthModule {
       body: JSON.stringify(body),
     });
 
+    // A second step is wanted: a code went to the mailbox, verifyOTP(email, code) is next.
+    // For a HIPAA organization the answer carries `mfa_token`, which verifyOTP sends back.
+    this._mfaToken = (response && response.mfa_required && response.mfa_token) || null;
+
     this._customer = response.customer;
     this._accessToken = response.access_token;
     this._refreshToken = response.refresh_token;
@@ -234,9 +269,16 @@ export class AuthModule {
     return response;
   }
 
-  /** Set a password (min 8 characters) for the signed-in customer. */
+  /**
+   * Set a password (min 8 characters) for the signed-in customer.
+   *
+   * Also the last step of a first sign-in at an organization with HIPAA on:
+   * after verifyOTP() answered `password_setup_required`, the password chosen
+   * here is the second factor, and the answer signs the customer in.
+   */
   async setPassword(password: string): Promise<{ message: string; customer: Customer }> {
-    if (!this._accessToken) {
+    const finishing = !this._accessToken && !!this._setupToken;
+    if (!this._accessToken && !finishing) {
       throw new Error("Not authenticated");
     }
 
@@ -245,12 +287,22 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/set-password`;
-    const response: any = await this.client._fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify({ password }),
-    });
+    const response: any = await this.client._fetch(
+      url,
+      finishing
+        ? { method: "POST", body: JSON.stringify({ password, setup_token: this._setupToken }) }
+        : {
+            method: "POST",
+            headers: { Authorization: `Bearer ${this._accessToken}` },
+            body: JSON.stringify({ password }),
+          }
+    );
 
+    if (finishing) {
+      this._setupToken = null;
+      this._accessToken = response.access_token || null;
+      this._refreshToken = response.refresh_token || null;
+    }
     if (response.customer) {
       this._customer = response.customer;
     }
@@ -341,6 +393,8 @@ export class AuthModule {
     this._customer = null;
     this._accessToken = null;
     this._refreshToken = null;
+    this._mfaToken = null;
+    this._setupToken = null;
   }
 
   /** Merge key/value metadata into the customer (null removes a key). */

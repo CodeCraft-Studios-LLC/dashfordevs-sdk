@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.10 (2026-11-28)
+
+- Sign-in for an organization with HIPAA on takes two steps, and the same methods do it. `dash.auth.login()`
+  answers `{ mfa_required: true }` and a code goes to the customer's mailbox; `dash.auth.verifyOTP(email, code)`
+  then signs them in (the SDK keeps the proof that the password was right and sends it along). The code alone is
+  refused there with a `DashApiError` whose `code` is `password_required`.
+- A first sign-in at such an organization: `requestOTP()`, then `verifyOTP()` answers
+  `{ password_setup_required: true }`, then `dash.auth.setPassword(password)` finishes it and signs the customer in.
+- `AuthTokenResponse` gains the optional `mfa_required`, `password_setup_required`, `email` and `message`. When one
+  of the first two is set there are no tokens yet.
+- Nothing changes for any other organization.
+
 ## 0.3.9 (2026-11-27)
 
 - `<DashForm slug="...">` (dash4devs/react): a form built on forms.dashfordevs.com, drawn whole: every

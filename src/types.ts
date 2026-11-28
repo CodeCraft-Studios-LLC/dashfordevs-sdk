@@ -1049,6 +1049,20 @@ export interface AuthTokenResponse {
   token_type: "Bearer";
   expires_in: number;
   customer: Customer;
+  /**
+   * Set instead of the tokens when one more step is wanted (the tokens and
+   * `customer` are then absent, whatever the fields above say):
+   * `login()` answered that a code went to the mailbox and `verifyOTP()` is next.
+   */
+  mfa_required?: boolean;
+  /**
+   * `verifyOTP()` at an organization with HIPAA on, for an account with no
+   * password yet: `setPassword(password)` is next and signs the customer in.
+   */
+  password_setup_required?: boolean;
+  /** The address the step is for, and what to tell the customer. */
+  email?: string;
+  message?: string;
 }
 
 export interface AuthRefreshResponse {
