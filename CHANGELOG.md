@@ -6,6 +6,14 @@
   DashForDevs Cloud then updates a project to each new SDK version by itself: it changes the version on a
   branch, builds and deploys that, and moves `main` only if it passes. Set it to `false` to update by hand
   (or turn off "DashForDevs SDK" in the app's settings on cloud.dashfordevs.com). A missing key means true.
+- Video visits on your own site (`dash.meetings`, `<DashVideoVisit>`): a guest - a clinic's patient, say -
+  joins one of your organization's meetings on your website instead of following a dashfordevs.com link.
+  `dash.meetings.preview(code, token)` shows the visit and the policies to agree to; `join(code, token,
+  { name, consent: { privacy: true, terms: true, site_policies } })` takes a seat once the guest agreed to
+  DashForDevs' privacy policy and terms and your own (kept with the seat); `roster()` and `leave()` follow.
+  `token` is the meeting's guest-link token (the host's "Guest link" in Meet). Only your organization's
+  meetings answer your key, and only while the host lets guests in. `<DashVideoVisit chime={ChimeSDK} />`
+  does all of it: install `amazon-chime-sdk-js` (an optional peer dependency) and pass it in.
 
 ## 0.3.10 (2026-11-28)
 

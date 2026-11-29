@@ -90,10 +90,14 @@
     "ora": "^8.0.1"
   },
   "peerDependencies": {
+    "amazon-chime-sdk-js": ">=3.0.0",
     "posthog-js": ">=1.0.0",
     "react": ">=17.0.0"
   },
   "peerDependenciesMeta": {
+    "amazon-chime-sdk-js": {
+      "optional": true
+    },
     "posthog-js": {
       "optional": true
     },

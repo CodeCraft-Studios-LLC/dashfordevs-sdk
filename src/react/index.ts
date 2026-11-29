@@ -26,3 +26,5 @@ export { HipaaIdleGuard } from "./HipaaIdleGuard.js";
 export type { HipaaIdleGuardProps } from "./HipaaIdleGuard.js";
 export { DashChat, sanitizeChatHtml } from "./DashChat.js";
 export type { DashChatProps } from "./DashChat.js";
+export { DashVideoVisit } from "./DashVideoVisit.js";
+export type { ChimeSDKLike, DashVideoVisitProps } from "./DashVideoVisit.js";

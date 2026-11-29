@@ -146,3 +146,5 @@ export default DashClient;
 
 export { ChatModule, mergeChatMessages } from "./services/chat.js";
 export type { ChatMessage, ChatState, ChatWidget } from "./services/chat.js";
+export { MEETING_CODE, MeetingsModule } from "./services/meetings.js";
+export type { GuestConsent, MeetingPreview, MeetingSeat } from "./services/meetings.js";

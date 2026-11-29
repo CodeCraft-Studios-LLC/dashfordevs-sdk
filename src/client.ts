@@ -56,6 +56,7 @@ import {
 } from "./services/account.js";
 import { ShippingModule, TaxModule, MarketingModule, AffiliatesModule } from "./services/commerce.js";
 import { ChatModule } from "./services/chat.js";
+import { MeetingsModule } from "./services/meetings.js";
 import { TrackingModule } from "./services/tracking.js";
 import { InsightsModule } from "./services/insights.js";
 import { UploadModule } from "./services/upload.js";
@@ -88,6 +89,8 @@ export class DashClient {
   readonly shipping: ShippingModule;
   /** Chat between the signed-in customer and the business. */
   readonly chat: ChatModule;
+  /** Video visits on this site: a guest joins one of the organization's meetings (meet.dashfordevs.com). */
+  readonly meetings: MeetingsModule;
   readonly tracking: TrackingModule;
   readonly insights: InsightsModule;
   readonly contact: ContactModule;
@@ -194,6 +197,7 @@ export class DashClient {
     this.email = new EmailModule(this);
     this.shipping = new ShippingModule(this);
     this.chat = new ChatModule(this);
+    this.meetings = new MeetingsModule(this);
     this.tracking = new TrackingModule(this);
     this.insights = new InsightsModule(this);
     this.contact = new ContactModule(this);
