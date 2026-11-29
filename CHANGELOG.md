@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `dash4devs create` and `dash4devs setup` write `"auto_update_sdk": true` in `dash4devs.config.json`.
+  DashForDevs Cloud then updates a project to each new SDK version by itself: it changes the version on a
+  branch, builds and deploys that, and moves `main` only if it passes. Set it to `false` to update by hand
+  (or turn off "DashForDevs SDK" in the app's settings on cloud.dashfordevs.com). A missing key means true.
+
 ## 0.3.10 (2026-11-28)
 
 - Sign-in for an organization with HIPAA on takes two steps, and the same methods do it. `dash.auth.login()`

@@ -99,6 +99,9 @@ export async function run(args = []) {
     org: org || null,
     database: { region, hipaa: Boolean(dash.hipaa) },
     dashboard: dash.value,
+    // DashForDevs Cloud updates the SDK by itself when a new version is out (on a branch; main moves
+    // only if the deploy passes). false: you update it yourself.
+    auto_update_sdk: true,
   };
   fs.writeFileSync(path.join(process.cwd(), CONFIG_FILE), JSON.stringify(config, null, 2) + "\n");
   p.log.success(`Wrote ${pc.cyan(CONFIG_FILE)}`);

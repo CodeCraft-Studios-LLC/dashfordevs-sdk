@@ -83,7 +83,8 @@ describe("dash4devs CLI", () => {
     expect(envLocal).toMatch(/^DEVDASH_SECRET_KEY=$/m);
     expect(envLocal).not.toContain("preview");
     const cfg = JSON.parse(fs.readFileSync(path.join(root, "dash4devs.config.json"), "utf8"));
-    expect(cfg).toMatchObject({ site: "shop", dashboard: "ecommerce-standard", database: { region: "us-east-1" } });
+    expect(cfg).toMatchObject({ site: "shop", dashboard: "ecommerce-standard", database: { region: "us-east-1" },
+      auto_update_sdk: true });
   }, 20000);
 
   it("config: papi only - the old host and other hosts become papi, a local papi is kept", async () => {

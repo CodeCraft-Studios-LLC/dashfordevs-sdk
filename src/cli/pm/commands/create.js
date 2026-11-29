@@ -234,6 +234,8 @@ export async function run(args = [], version = SDK_VERSION) {
           org: org.slug,
           database: { region, hipaa },
           dashboard: dash.value,
+          // DashForDevs Cloud updates the SDK by itself (false: you update it yourself).
+          auto_update_sdk: true,
         },
         null,
         2
