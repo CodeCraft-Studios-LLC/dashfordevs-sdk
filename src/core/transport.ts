@@ -24,6 +24,7 @@
 
 import { DashApiError } from "./errors.js";
 import { isProductionBuild } from "./env.js";
+import { PAYMENTS_PAUSED, leaveCheckout } from "./paused.js";
 
 export interface NextFetchOptions {
   revalidate?: number | false;
@@ -302,6 +303,10 @@ async function handleResponse<T>(response: Response, method: string, url: string
       const reason = body.reason ? `?reason=${encodeURIComponent(body.reason)}` : "";
       window.location.href = `/banned${reason}`;
     }
+
+    // The store paused payments: off a checkout page, back home (client-side only).
+    // The error is still thrown, so the caller's own handling runs too.
+    if (response.status === 423 && body.error === PAYMENTS_PAUSED) leaveCheckout();
 
     throw new DashApiError({
       message:

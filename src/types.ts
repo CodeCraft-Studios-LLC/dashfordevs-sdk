@@ -646,6 +646,12 @@ export interface PingResponse {
   organization: { id: string; name: string; is_locked: boolean };
   /** Present on papi from 2026-11-27. hipaa = the organization has HIPAA turned on. */
   security?: { hipaa: boolean; idle_minutes: number | null; countdown_minutes: number | null };
+  /**
+   * Present on papi from 2026-11-30: the store paused payments (organizations,
+   * General > Storefront). Checkout is refused (423 `payments_paused`) and the SDK
+   * sends a shopper on a checkout page back to the home page.
+   */
+  payments_paused?: boolean;
   environment: string;
   timestamp: string;
 }

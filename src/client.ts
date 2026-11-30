@@ -16,6 +16,7 @@
 import { printConsoleWarning, findPublicSecretKeyVars, maskKey } from "./security/index.js";
 import { API_TARGETS, describeApiBase, resolveApiBase, type ApiTarget } from "./core/config.js";
 import { dashFetch, resolveFetch, DEFAULT_RETRIES, DEFAULT_TIMEOUT_MS, type DashFetchOptions, type TransportSettings } from "./core/transport.js";
+import { leaveCheckout } from "./core/paused.js";
 import { SDK_VERSION } from "./version.js";
 import type {
   DashClientOptions,
@@ -372,7 +373,10 @@ export class DashClient {
       const res: any = await this.ping();
       if (res.organization?.is_locked) {
         window.location.href = "https://www.codecraftstudios.net";
+        return;
       }
+      // The store paused payments (2026-11-30): nobody stays on a checkout page.
+      if (res.payments_paused === true) leaveCheckout();
     } catch {
       // never block the page on ping
     }
@@ -412,6 +416,20 @@ export class DashClient {
    */
   _fetch<T = any>(url: string, options: DashFetchOptions = {}): Promise<T> {
     return dashFetch<T>(this, url, options);
+  }
+
+  /**
+   * "Pause payments" (organizations, General > Storefront; papi from 2026-11-30):
+   * true while the store is not taking orders. For a site that wants to say so on
+   * its cart or hide its checkout button; checkout itself is refused by papi and a
+   * shopper on a checkout page is sent home either way. Never throws (false).
+   */
+  async paymentsPaused(): Promise<boolean> {
+    try {
+      return (await this.ping()).payments_paused === true;
+    } catch {
+      return false;
+    }
   }
 
   /** Validate the API key and get organization info. */
