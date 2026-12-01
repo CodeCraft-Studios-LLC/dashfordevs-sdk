@@ -33,6 +33,8 @@ export interface StripeFieldStyle {
   placeholders?: Partial<Record<keyof StripeCardTargets, string>>;
   /** Web fonts for Elements, e.g. [{ cssSrc: "https://fonts.googleapis.com/css2?family=Space+Grotesk" }] */
   fonts?: Record<string, any>[];
+  /** Stripe's own card-brand icon inside the number field. Default true; false when the site draws its own. */
+  showIcon?: boolean;
 }
 
 export interface StripeCardState {
@@ -118,7 +120,9 @@ export class StripeCSR {
       const field = this._elements.create(type, {
         style: options.style,
         ...(options.placeholders?.[key] ? { placeholder: options.placeholders[key] } : {}),
-        ...(key === "number" ? { showIcon: true, iconStyle: "solid" } : {}),
+        // Never Stripe Link (Stripe's own saved-card wallet button in the number field):
+        // the store's checkout is its own, cards are saved in DashForDevs.
+        ...(key === "number" ? { showIcon: options.showIcon ?? true, iconStyle: "solid", disableLink: true } : {}),
       });
       field.on("change", (e: any) => {
         this._state.fields[key] = { complete: !!e.complete, empty: !!e.empty, error: e.error?.message ?? null };

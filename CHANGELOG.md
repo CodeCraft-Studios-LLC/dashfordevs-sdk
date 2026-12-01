@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.11 (2026-12-01)
+
+- Stripe card fields (`dash.payment.mountCard()`) never show Stripe Link, Stripe's own saved-card button, in the
+  card number field: the checkout is the store's own and saved cards live in DashForDevs. A new `showIcon` option
+  (default `true`) hides Stripe's card-brand icon for a site that draws its own.
+- Paused payments: when a store pauses payments in DashForDevs, papi refuses checkout (423 `payments_paused`).
+  A shopper on a checkout page (a path with a `checkout` segment) is sent back to `/`; the error is still thrown
+  for the site's own handling. `dash.paymentsPaused()` says whether the store is taking orders.
 - `dash4devs create` and `dash4devs setup` write `"auto_update_sdk": true` in `dash4devs.config.json`.
   DashForDevs Cloud then updates a project to each new SDK version by itself: it changes the version on a
   branch, builds and deploys that, and moves `main` only if it passes. Set it to `false` to update by hand
