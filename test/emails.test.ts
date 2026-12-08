@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * dash.admin.sendEmail: the emails API with the client's one sk_ key
  * (X-API-Key), at papi /emails/v1/. There is no separate emails key.

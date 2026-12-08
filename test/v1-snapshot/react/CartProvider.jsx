@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the CartProvider React context for the storefront cart, including item and bulk
+ * discount types, used as a baseline in v1 vs v2 tests.
+ */
+
 "use client";
 
 import React, {

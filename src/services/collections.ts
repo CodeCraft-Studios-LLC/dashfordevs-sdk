@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Dashboard-built content and input: page groups (and the legacy content-types
  * alias), forms and surveys. Each mirrors its v1 file.

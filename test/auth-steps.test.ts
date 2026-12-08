@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * The two-step sign-in of an organization with HIPAA on: the password and a
  * code sent to the mailbox. The server hands back a short-lived token after

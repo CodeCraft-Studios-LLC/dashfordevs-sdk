@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of loyalty balance formatting that picks points or money and formats it in one place;
+ * used as a test baseline.
+ */
+
 /**
  * Loyalty balance formatting.
  *

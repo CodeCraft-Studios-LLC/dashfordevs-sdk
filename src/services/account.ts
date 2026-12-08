@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Customer-account modules: email provider proxy, referrals, saved payment
  * methods, discount store, loyalty, earn-points, subscriptions, calendar.

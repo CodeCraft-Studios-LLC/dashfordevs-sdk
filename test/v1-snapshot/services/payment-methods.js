@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Payment Methods module: lists, removes and sets the default of a signed-in
+ * customer's saved cards, never creating one; used as a test baseline.
+ */
+
 /**
  * Payment Methods Module
  *

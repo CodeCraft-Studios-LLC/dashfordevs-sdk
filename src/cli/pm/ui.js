@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 import chalk from "chalk";
 
 // chalk stands in for picocolors (the SDK already ships chalk; no new deps).

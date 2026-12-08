@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the QuickBooks Online client-side processor, a no-op on the client because
+ * customers pay QuickBooks invoices through its own portal; used as a test baseline.
+ */
+
 /**
  * QuickBooks Online Processor — Client-Side (CSR)
  *

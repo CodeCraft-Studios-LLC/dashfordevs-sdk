@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * DashVideo, dash4devs/media and the `dash4devs media` pattern matcher.
  */

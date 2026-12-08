@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Automatic sign-out after inactivity for storefront customers of a HIPAA organization; it checks with
+ * papi whether HIPAA is on and is rendered by AuthProvider.
+ */
+
 "use client";
 
 /**

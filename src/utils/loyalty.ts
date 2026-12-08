@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Loyalty balance formatting. Nothing here converts: `cash_value` is computed
  * and floored server-side; when it is missing this falls back to points.

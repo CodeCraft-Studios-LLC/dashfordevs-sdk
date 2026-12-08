@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Generated type-compatibility file that imports the v1 declared types and the v2 built types side by
+ * side for each SDK module, so the compiler checks that v2 stays compatible with v1.
+ */
+
 import type * as V1Root from "./v1-declared/index.js";
 import type * as V2Root from "../../dist/index.js";
 import type * as V1React from "./v1-declared/react/index.js";

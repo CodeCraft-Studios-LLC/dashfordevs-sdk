@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * The `dash4devs` CLI: 41 of 44 storefronts run `dash4devs build` as their
  * build script, so its entry, config resolution and scaffold must keep

@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Tests for dash.meetings and DashVideoVisit's first step: a guest joins only after giving a name and
+ * agreeing to policies, the site's key goes on every call, and nothing is sent before agreement.
+ */
+
 // @vitest-environment jsdom
 /**
  * dash.meetings (papi /api/storefront/meetings/<code>/guest, 2026-11-29) and <DashVideoVisit>'s first step: a

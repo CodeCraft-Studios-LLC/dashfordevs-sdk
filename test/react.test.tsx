@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Tests for the React layer rendered with react-dom: DashImage, CartProvider, AuthProvider,
+ * MaintenancePage, useDashForm, the PostHog recording options and the revalidate handler.
+ */
+
 // @vitest-environment jsdom
 /**
  * React layer (dist/react) rendered with react-dom: DashImage, CartProvider,

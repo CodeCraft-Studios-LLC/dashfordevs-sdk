@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Tracking module for built-in site tracking via the platform API (product
+ * analytics, session replay, error tracking); used as a test baseline.
+ */
+
 /**
  * Tracking Module
  *

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * <MaintenancePage /> - the "we'll be right back" screen for when
  * dash.checkHealth() returns ok:false. No hooks (renders on the server),

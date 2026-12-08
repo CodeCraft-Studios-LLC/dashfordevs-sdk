@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Loyalty module: one read for how a store presents points or cash back, what
+ * earns it and the customer's balance; used as a test baseline.
+ */
+
 /**
  * Loyalty Module
  *

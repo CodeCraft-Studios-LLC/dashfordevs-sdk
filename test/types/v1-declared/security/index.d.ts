@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Type declarations from SDK v1 for the console-warning security module (ConsoleWarningOptions), used
+ * as the baseline in type-compatibility tests.
+ */
+
 export interface ConsoleWarningOptions {
   /** Big red first line. Default "Stop". */
   title?: string

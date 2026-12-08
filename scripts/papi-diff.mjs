@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Compare papi.dashfordevs.com with production, structurally, using the
 // production fixtures as the reference.
 //

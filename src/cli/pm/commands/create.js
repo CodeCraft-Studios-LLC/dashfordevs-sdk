@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * `dash4devs create [dir] [--yes] [--no-install] [--no-git]` — log in, pick an org, get keys, scaffold a project.
  *

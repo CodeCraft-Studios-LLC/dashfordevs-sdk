@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * v2 behaviour: choosing the API host, timeouts, retries, errors, key
  * safety, and the members v1 declared but never implemented.

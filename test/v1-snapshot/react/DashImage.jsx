@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of DashImage, a responsive image with WebP srcset from the CDN and LQIP blur-up
+ * loading; used as a test baseline.
+ */
+
 "use client";
 
 /**

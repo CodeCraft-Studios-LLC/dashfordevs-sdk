@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Tests for the Stripe processor: card fields are Stripe Elements mounted in the site's own containers
+ * and tokenize() returns a PaymentMethod id, never card data.
+ */
+
 // @vitest-environment jsdom
 /**
  * Stripe (2026-11-25): the card fields are Stripe Elements mounted in the site's own

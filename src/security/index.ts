@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Prints the Stop warning in the browser console against self-XSS, as the DashForDevs dashboard does;
+ * consoleWarningScript() gives a script for the root layout and localhost is skipped by default.
+ */
+
 /**
  * The "Stop" warning in the browser console against self-XSS, the same one
  * the DashForDevs dashboard prints. Localhost is skipped by default.

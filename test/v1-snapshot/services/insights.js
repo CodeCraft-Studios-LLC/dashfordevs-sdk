@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Insights module for first-party web analytics with a persistent visitor id,
+ * stored in the organization's own backend; used as a test baseline.
+ */
+
 /**
  * Insights — first-party web analytics
  *

@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Differential tests running each scenario through the v1 snapshot and the v2 build against the same
+ * mocked fetch and asserting identical requests, for both production and papi hosts.
+ */
+
 /**
  * v1 vs v2, method by method.
  *

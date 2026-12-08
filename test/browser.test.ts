@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "https://shop.example/account/orders/1042?email=jane%40example.com&utm_source=google&utm_campaign=fall&token=checkout__secret"}
 /**

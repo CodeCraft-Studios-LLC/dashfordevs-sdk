@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Page Groups module for public access to dashboard-defined content collections
+ * (services, locations, team, FAQ and so on); used as a test baseline.
+ */
+
 /**
  * Page Groups Module
  * ------------------------------------------------------------------

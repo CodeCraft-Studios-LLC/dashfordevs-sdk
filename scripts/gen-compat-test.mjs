@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Generates test/types/compat.generated.ts: one compile-time assertion per
 // export of every v1 entry point's .d.ts (test/v1-snapshot), checking that the
 // v2 export of the same name is assignable to it.

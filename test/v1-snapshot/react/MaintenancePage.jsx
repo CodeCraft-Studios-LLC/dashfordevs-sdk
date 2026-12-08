@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of MaintenancePage, the we'll-be-right-back screen shown when the backend is
+ * unreachable, rendered on the server with inline styles; used as a test baseline.
+ */
+
 /**
  * <MaintenancePage /> — the "we'll be right back" screen the SDK falls back to
  * when the backend can't be reached (or the operator flipped maintenance on).

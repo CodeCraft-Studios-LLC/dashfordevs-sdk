@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The tracking module: third-party analytics the store configured (PostHog, ThoughtMetric), Meta Pixel
+ * helpers, UTM visit tracking and custom tracking actions that can trigger workflows.
+ */
+
 /**
  * Tracking Module
  *

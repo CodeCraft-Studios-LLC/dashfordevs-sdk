@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Tests for the DashForm component: it draws fields from the published form, sends the answers,
+ * supports onSubmit, onSuccess and onError, and never sends fields that are not shown.
+ */
+
 // @vitest-environment jsdom
 /**
  * Forms built on forms.dashfordevs.com: <DashForm> draws every field from the

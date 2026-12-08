@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Runtime helpers for site media made by dash4devs media: createMedia(manifest) returns imageOf and
+ * videoOf lookups used by DashImage and DashVideo.
+ */
+
 /**
  * Site media made by `dash4devs media` (dash4devs/media).
  *

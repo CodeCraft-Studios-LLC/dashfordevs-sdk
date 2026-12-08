@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Small clack-style prompt kit for the project-manager commands.
  * Zero dependencies beyond chalk (the SDK already ships it). Node >= 18.

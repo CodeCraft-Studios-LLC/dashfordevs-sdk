@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The DashChat React component: a signed-in customer's chat with the business for any storefront,
+ * taking the client and a title.
+ */
+
 "use client";
 
 /**

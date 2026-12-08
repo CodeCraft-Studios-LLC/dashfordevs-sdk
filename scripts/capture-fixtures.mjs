@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Capture contract fixtures: production response shapes for one store's
 // public catalog/content endpoints, with READ-ONLY GET requests.
 //

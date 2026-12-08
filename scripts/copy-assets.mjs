@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Copies non-TS assets into dist and marks the CLI entry executable.
 import fs from "node:fs";
 import path from "node:path";

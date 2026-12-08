@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Contract tests that replay captured production response fixtures through a mocked fetch into the SDK
+ * methods, in v1 and v2 against both API hosts, checking request paths and response handling.
+ */
+
 /**
  * Contract tests against real production response shapes.
  *

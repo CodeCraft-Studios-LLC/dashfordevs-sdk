@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Survey module: fetch a dashboard-built survey by slug, validate answers
+ * locally and submit; used as a test baseline.
+ */
+
 /**
  * Survey Module
  * ------------------------------------------------------------------

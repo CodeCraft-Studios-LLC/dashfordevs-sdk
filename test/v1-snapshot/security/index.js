@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Stop console warning against self-XSS, the same one the dashboard prints; used
+ * as a test baseline.
+ */
+
 /**
  * The "Stop" warning in the browser console, the same one the Dash4Devs
  * dashboard prints.

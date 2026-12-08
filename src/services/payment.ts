@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The payment module: processor-agnostic payments that load only the active processor's library,
+ * tokenize card data, mount Stripe Elements in the site's own checkout, and call charge, authorize,
+ * capture and void on the server.
+ */
+
 /**
  * Payment Module
  *

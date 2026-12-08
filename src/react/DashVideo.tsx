@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The DashVideo component: a video element for DashForDevs media, playing the largest rendition no
+ * taller than maxHeight, with poster support, for API videos and locally made media.
+ */
+
 /**
  * <DashVideo /> - a <video> for DashForDevs media.
  *

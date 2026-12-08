@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Browser login for the CLI: OAuth 2.0 authorization code + PKCE (RFC 7636) with a
  * loopback redirect (RFC 8252), against the accounts service's OIDC provider (/o/).

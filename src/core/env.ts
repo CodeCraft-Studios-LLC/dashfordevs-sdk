@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Runtime environment probes. Every check is guarded so the SDK can be
  * imported in Node, the browser, edge runtimes and React Server Components

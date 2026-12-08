@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The useDashForm hook: Django-template-style field accessors (field label, value, errors) and
+ * handleSubmit over a form schema built in the dashboard.
+ */
+
 "use client";
 
 /**

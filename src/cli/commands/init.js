@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * `dash4devs init [dir]` — scaffold a Next.js storefront wired to the SDK.
  *

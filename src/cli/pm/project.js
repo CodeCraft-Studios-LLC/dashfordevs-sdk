@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * CLI helpers for project setup: the config file name, a safe JSON reader, and detection of what kind
+ * of frontend the current folder is.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 

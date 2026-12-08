@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the client-side Google Pay processor, producing a processor-agnostic token in the
+ * same shape as dash.payment.tokenize(); used as the baseline in v1 vs v2 tests.
+ */
+
 /**
  * Google Pay Processor — Client-Side (CSR)
  *

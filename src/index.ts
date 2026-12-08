@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Public entry of the dash4devs SDK (v2): exports DashClient and the package's modules and types for
+ * storefronts.
+ */
+
 /**
  * dash4devs - storefront SDK for DashForDevs (v2).
  *

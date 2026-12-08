@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Client-side Google Pay processor: wraps the Google Pay JS API and returns a token in the same shape
+ * as dash.payment.tokenize(), ready for checkout.complete.
+ */
+
 /**
  * Google Pay Processor - Client-Side (CSR)
  *

@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The dash.meetings module: lets a guest preview and join an organization's video meeting from the
+ * business's own site through papi, with consent to the policies.
+ */
+
 /**
  * Video visits on the business's own website: a guest joins one of the organization's meetings from the
  * site, not from a dashfordevs.com link (papi /api/storefront/meetings, meet.dashfordevs.com's guest door,

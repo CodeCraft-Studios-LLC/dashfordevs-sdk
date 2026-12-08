@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Shared test helpers: path and API host constants, loaders for the v1 snapshot and v2 build, and a
+ * fetch recorder that captures calls and normalizes headers.
+ */
+
 import { vi } from "vitest";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

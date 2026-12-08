@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Entry point of the dash4devs command line: scaffolds, builds, deploys, checks status, sizes media,
+ * purges the edge cache, rolls back, and handles login, create and setup.
+ */
+
 /**
  * dash4devs CLI entry.
  *

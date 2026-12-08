@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * `dash4devs site` — this folder's DashForDevs setup (dash4devs.config.json).
  * `dash4devs status` stays the deploy status; this one is local and offline.

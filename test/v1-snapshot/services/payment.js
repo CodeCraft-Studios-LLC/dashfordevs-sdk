@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the processor-agnostic Payment module, with a single API whatever processor the
+ * organization uses; used as a test baseline.
+ */
+
 /**
  * Payment Module
  *

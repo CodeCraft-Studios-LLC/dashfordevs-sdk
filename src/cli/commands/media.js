@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * `dash4devs media`: size the site's own images and videos (media/ ->
  * public/_media + the manifest). See ../media.js.

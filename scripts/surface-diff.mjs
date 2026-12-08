@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Public-surface diff between v1 (test/v1-snapshot) and v2 (dist).
 //
 //   node scripts/surface-diff.mjs          human report, exit 1 if v2 lacks anything v1 has

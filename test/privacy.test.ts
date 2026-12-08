@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * PHI hygiene that v2 adds on purpose (and the documented differences from v1
  * that come with it).

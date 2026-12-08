@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Biscuit, the dash4devs golden retriever.
 import { pc, TRUECOLOR, sleep, stripAnsi } from "./ui.js";
 

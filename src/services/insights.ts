@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The Insights module: first-party web analytics (pageviews, clicks, sessions, conversions) with a
+ * persistent visitor id and attribution, sending only de-identified data by default.
+ */
+
 /**
  * Insights - first-party web analytics (pageviews, clicks, sessions,
  * conversions) sent to the DashForDevs API, with a persistent first-party

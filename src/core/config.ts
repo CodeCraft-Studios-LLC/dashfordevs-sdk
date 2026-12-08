@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Decides which API host the client talks to: always papi, while still accepting older 0.1.x and 2.0
+ * target, apiBase and baseURL settings.
+ */
+
 /**
  * Which DashForDevs API host the client talks to: papi, always.
  *

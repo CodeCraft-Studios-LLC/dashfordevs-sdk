@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Storefront code as it is written today against dash4devs 0.1.x (patterns
 // taken from the 44 storefronts in Dash4Devs/projects), compiled against v2's
 // types. If this file stops compiling, a store's build would break.

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Public-surface parity (scripts/surface-diff.mjs) and the type-level
  * assignability check (scripts/gen-compat-test.mjs -> tsc), run as tests so

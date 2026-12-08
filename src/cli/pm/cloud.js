@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * What the CLI asks DashForDevs for once you are logged in: your organizations,
  * a new site in one, and that site's keys.

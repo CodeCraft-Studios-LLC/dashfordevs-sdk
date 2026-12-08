@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Image URL helpers for media on the DashForDevs CDN (cdn.dashfordevs.com).
  *

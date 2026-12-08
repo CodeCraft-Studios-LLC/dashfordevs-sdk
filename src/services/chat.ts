@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The dash.chat module: a signed-in customer's chat with the business through papi, with get, send
+ * (text or sticker), react and read.
+ */
+
 /**
  * Chat between a signed-in customer and the business (papi
  * /api/storefront/chat, 2026-11-27).

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * v1 has no test suite or example app of its own, so its README is the
  * closest thing to "v1's own examples". Each snippet below is transcribed

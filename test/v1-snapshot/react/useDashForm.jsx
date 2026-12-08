@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the useDashForm hook giving Django-template-style field accessors over a
+ * dashboard-built form schema; used as a test baseline.
+ */
+
 "use client";
 
 /**

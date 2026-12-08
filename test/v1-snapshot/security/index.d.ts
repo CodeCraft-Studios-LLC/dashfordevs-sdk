@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 type declarations for the console-warning security module (ConsoleWarningOptions).
+ */
+
 export interface ConsoleWarningOptions {
   /** Big red first line. Default "Stop". */
   title?: string

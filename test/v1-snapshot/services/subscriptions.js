@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the Subscriptions module for a customer's recurring product deliveries billed
+ * against a saved payment profile; used as a test baseline.
+ */
+
 /**
  * Subscriptions Module
  *

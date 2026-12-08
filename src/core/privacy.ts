@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * PHI hygiene for data leaving the browser: since a person plus a product is protected health
+ * information on prescription and peptide storefronts, rules limit what the SDK sends on a
+ * storefront's behalf.
+ */
+
 /**
  * PHI hygiene for what leaves the browser.
  *

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Small read-mostly content modules: pages, SEO, brands, blog, sitemap, legal,
  * media, HTML templates, COA, contact. Each mirrors its v1 file exactly; they

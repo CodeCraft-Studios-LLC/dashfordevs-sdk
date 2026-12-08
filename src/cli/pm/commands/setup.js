@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * `dash4devs setup` — set up THIS folder's site on DashForDevs (writes dash4devs.config.json).
  * Not the same as `dash4devs init`, which scaffolds a brand-new storefront.

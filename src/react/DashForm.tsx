@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The DashForm React component: renders a form built on forms.dashfordevs.com by slug, drawing every
+ * field's label, input, help and error, the submit button and the result message.
+ */
+
 "use client";
 
 /**

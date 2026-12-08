@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Tiny interactive prompt helpers built on node:readline — keeps the CLI
  * dependency-light (no inquirer/prompts). Supports text, masked secrets,

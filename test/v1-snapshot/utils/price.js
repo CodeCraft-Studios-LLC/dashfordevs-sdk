@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of the price formatting utilities (formatPrice and related); used as a test baseline.
+ */
+
 /**
  * Price formatting utilities
  */

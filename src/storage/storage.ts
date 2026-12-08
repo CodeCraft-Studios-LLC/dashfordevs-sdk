@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 /**
  * Unified storage manager over localStorage, sessionStorage, cookies or
  * memory, with automatic fallback. SSR-safe: on the server it uses memory.

@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The dash4devs media command: turns files in a site's media folder into WebP width variants with a
+ * tiny blurred placeholder for images, and scaled silent MP4s for videos.
+ */
+
 /**
  * `dash4devs media`: turns the files in a site's `media/` folder into the
  * files its pages load, for <DashImage> and <DashVideo>.

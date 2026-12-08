@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Tests for dash.chat and the DashChat component: the customer's bearer token is sent on every call,
+ * the client cannot name whose conversation it is, and message HTML is sanitized again in the browser.
+ */
+
 // @vitest-environment jsdom
 /**
  * dash.chat (papi /api/storefront/chat) and the safety of <DashChat>'s HTML:

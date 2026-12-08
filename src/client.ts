@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * DashClient, the storefront SDK client, drop-in compatible with dash4devs 0.1.x, with the API host
+ * chosen through options and the same modules and return shapes.
+ */
+
 /**
  * DashClient - the storefront SDK client.
  *

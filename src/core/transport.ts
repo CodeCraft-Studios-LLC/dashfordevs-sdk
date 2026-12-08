@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The single place every API call goes through (DashClient._fetch): sets X-API-Key and content
+ * headers, adds the customer's bearer token and session and visitor ids in the browser.
+ */
+
 /**
  * The one place every API call goes through (`DashClient._fetch`).
  *

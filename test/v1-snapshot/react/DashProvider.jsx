@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of DashProvider, which wraps AuthProvider and CartProvider with automatic cart
+ * transfer on login; used as a test baseline.
+ */
+
 "use client";
 
 import React, { createContext, useContext, useMemo } from "react";

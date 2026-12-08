@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Writes src/version.ts from package.json, so the package name and version
 // live in one place (package.json). Renaming the package = edit "name" there.
 import fs from "node:fs";

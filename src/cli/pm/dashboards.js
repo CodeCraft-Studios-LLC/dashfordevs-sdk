@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
 // Dashboard types a site can be set up as. HIPAA types turn on HIPAA safeguards automatically.
 export const DASHBOARDS = [
   { value: "ecommerce-standard", label: "Ecommerce Standard", hint: "online store", hipaa: false },

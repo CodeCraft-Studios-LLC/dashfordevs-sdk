@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Base styling for raw HTML content returned by the API (descriptions, features, Q&A), which appears
+ * unstyled under Tailwind's reset.
+ */
+
 /**
  * Raw HTML Content Styling
  *

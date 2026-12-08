@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Price formatting utilities: formatPrice with currency, locale and showCents options.
+ */
+
 /**
  * Price formatting utilities
  */

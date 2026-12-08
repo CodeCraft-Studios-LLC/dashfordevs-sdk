@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * Frozen v1 copy of SignaturePad, a canvas signature capture for mouse, touch and stylus that emits a
+ * PNG data URL through onChange; used as a test baseline.
+ */
+
 "use client";
 
 /**

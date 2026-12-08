@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ *
+ * The DashVideoVisit component: lets a guest join an organization's meeting on the business's own site
+ * (such as a telehealth visit) after giving a name and agreeing to the site's policies.
+ */
+
 /**
  * <DashVideoVisit>: a guest joins one of the organization's meetings on this site - a telehealth visit on a
  * clinic's own website, say - instead of following a dashfordevs.com link (2026-11-29).
