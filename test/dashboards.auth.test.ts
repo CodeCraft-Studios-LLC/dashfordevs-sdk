@@ -105,6 +105,37 @@ describe("dashboard sign-in", () => {
     expect(res.headers.getSetCookie().join(";")).not.toContain("dfd_dash_session=ey");
   });
 
+  it("a provider error goes to the Enter screen with the code, never to / (which would sign in again)", async () => {
+    const auth = createDashboardAuth(CONFIG);
+    const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
+    const calls = tokenFetch([]);
+    const res = await auth.callback(
+      new Request(`${CONFIG.redirectUri}?error=access_denied&state=x`, { headers: { cookie: cookieHeaderFrom(login) } }),
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/enter?error=access_denied");
+    expect(calls).toHaveLength(0);
+    expect(res.headers.getSetCookie().join(";")).not.toContain("dfd_dash_session=ey");
+  });
+
+  it("a provider error keeps the page the visitor asked for", async () => {
+    const auth = createDashboardAuth(CONFIG);
+    const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login?next=%2Freports"));
+    tokenFetch([]);
+    const res = await auth.callback(
+      new Request(`${CONFIG.redirectUri}?error=server_error`, { headers: { cookie: cookieHeaderFrom(login) } }),
+    );
+    expect(res.headers.get("location")).toBe("/enter?error=server_error&next=%2Freports");
+  });
+
+  it("logout returns to the address with a trailing slash even when baseUrl has one already", async () => {
+    const auth = createDashboardAuth({ ...CONFIG, baseUrl: "https://acme.dashboards.dashfordevs.com/" });
+    tokenFetch([]);
+    const res = await auth.logout(new Request("https://acme.dashboards.dashfordevs.com/api/auth/logout", { method: "POST" }));
+    const to = new URL(res.headers.get("location")!);
+    expect(to.searchParams.get("post_logout_redirect_uri")).toBe("https://acme.dashboards.dashfordevs.com/");
+  });
+
   it("callback stores the session and redirects to next", async () => {
     const auth = createDashboardAuth(CONFIG);
     const { cb } = await signIn(auth, "/reports?tab=2");
@@ -277,7 +308,8 @@ describe("dashboard sign-in", () => {
     const to = new URL(res.headers.get("location")!);
     expect(to.origin + to.pathname).toBe("https://accounts.dashfordevs.com/o/logout/");
     expect(to.searchParams.get("id_token_hint")).toBeTruthy();
-    expect(to.searchParams.get("post_logout_redirect_uri")).toBe(CONFIG.baseUrl);
+    // Exactly what accounts registers (`https://<host>/`); django-oauth-toolkit compares the path exactly.
+    expect(to.searchParams.get("post_logout_redirect_uri")).toBe("https://acme.dashboards.dashfordevs.com/");
     expect(res.headers.getSetCookie().find((c) => c.startsWith("dfd_dash_session="))).toContain("Max-Age=0");
   });
 });

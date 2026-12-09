@@ -217,8 +217,14 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
           })(),
         });
 
+      // To the Enter screen, which stops and offers Try Again when it gets an error. Sending it to `/`
+      // would go back to /enter, which starts sign-in again: a loop while accounts keeps refusing.
       const providerError = url.searchParams.get("error");
-      if (providerError) return redirect(`/?error=${encodeURIComponent(providerError)}`, clear);
+      if (providerError) {
+        const params = new URLSearchParams({ error: providerError });
+        if (next !== "/") params.set("next", next);
+        return redirect(`/enter?${params}`, clear);
+      }
 
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
@@ -262,7 +268,8 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
       if (!endpoint) return redirect("/", [clear], status);
 
       const target = new URL(endpoint);
-      if (config.baseUrl) target.searchParams.set("post_logout_redirect_uri", config.baseUrl);
+      // Accounts registers `https://<host>/` and compares the path exactly, so the bare origin fails.
+      if (config.baseUrl) target.searchParams.set("post_logout_redirect_uri", new URL("/", config.baseUrl).href);
       target.searchParams.set("client_id", config.clientId);
       if (session?.idToken) target.searchParams.set("id_token_hint", session.idToken);
       return redirect(target.toString(), [clear], status);
