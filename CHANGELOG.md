@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.3.12 (2026-12-08)
+
+- Forms: three new question types from forms.dashfordevs.com. `rating` draws 1 to `max` stars (default 5),
+  `scale` the numbers `min` to `max` (default 0 to 10, with optional `min_label` / `max_label` beside them,
+  for "how likely are you to recommend us"), and `time` a 24-hour time input. Rating and scale are a row of
+  buttons acting as one radio group; style them through `[data-dash-group]`, `[data-dash-choice]` and
+  `[data-selected]`. Their answer is a whole number. An older SDK draws a text box for them and papi still
+  accepts the number typed there.
+
 ## 0.3.11 (2026-12-01)
 
 - Stripe card fields (`dash.payment.mountCard()`) never show Stripe Link, Stripe's own saved-card button, in the

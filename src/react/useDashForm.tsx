@@ -81,7 +81,7 @@ export interface UseDashFormResult {
   reset: () => void;
 }
 
-const TEXT_INPUT_TYPES = new Set(["text", "email", "tel", "date", "url", "number", "hidden"]);
+const TEXT_INPUT_TYPES = new Set(["text", "email", "tel", "date", "time", "url", "number", "hidden"]);
 
 function defaultValueForField(field: any): unknown {
   switch (field?.type) {
@@ -300,6 +300,53 @@ export function useDashForm(slug: string, options: UseDashFormOptions = {}): Use
                 <span>{opt.label}</span>
               </label>
             ))}
+          </div>
+        );
+      }
+      if (t === "rating" || t === "scale") {
+        // A row of buttons that acts as one radio group: stars 1..max, or the numbers min..max.
+        // Style them through data-dash-choice / data-selected; the answer is a whole number.
+        const low = t === "rating" ? 1 : Number(fieldDef.min ?? 0);
+        const high = Number(fieldDef.max ?? (t === "rating" ? 5 : 10));
+        const steps = Array.from({ length: Math.max(0, high - low + 1) }, (_, i) => low + i);
+        const chosen = typeof value === "number" ? value : value === "" || value == null ? null : Number(value);
+        const groupProps: Record<string, any> = { ...extraProps };
+        delete groupProps.onBlur;
+        delete groupProps.name;
+        return (
+          <div
+            {...groupProps}
+            role="radiogroup"
+            aria-labelledby={`${name}-label`}
+            data-dash-group={t}
+            style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, ...(groupProps.style || {}) }}
+          >
+            {t === "scale" && fieldDef.min_label ? <span data-dash-scale-label="min">{fieldDef.min_label}</span> : null}
+            {steps.map((n) => {
+              const on = t === "rating" ? chosen != null && n <= chosen : chosen === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={chosen === n}
+                  aria-label={t === "rating" ? `${n} of ${high}` : String(n)}
+                  data-dash-choice={n}
+                  data-selected={on ? "" : undefined}
+                  onClick={() => setFieldValue(name, n)}
+                  onBlur={() => setTouched((p) => ({ ...p, [name]: true }))}
+                  style={
+                    t === "rating"
+                      ? { background: "none", border: 0, padding: 2, fontSize: 28, lineHeight: 1, cursor: "pointer", color: on ? "#f59e0b" : "#d4d4d8" }
+                      : { minWidth: 36, height: 36, borderRadius: 10, border: "1px solid #d4d4d8", cursor: "pointer",
+                          background: on ? "#111" : "transparent", color: on ? "#fff" : "inherit", fontWeight: 600 }
+                  }
+                >
+                  {t === "rating" ? "★" : n}
+                </button>
+              );
+            })}
+            {t === "scale" && fieldDef.max_label ? <span data-dash-scale-label="max">{fieldDef.max_label}</span> : null}
           </div>
         );
       }

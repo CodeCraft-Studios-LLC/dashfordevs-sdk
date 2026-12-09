@@ -2329,7 +2329,8 @@ export interface FormField {
   /**
    * A FormFieldType, or "heading": words between questions (the label is the
    * heading, `content` a paragraph) that take no answer. "heading" is not in
-   * the FormFieldType union so that code typed against v1's union still fits.
+   * the FormFieldType union so that code typed against v1's union still fits; nor are
+   * "rating" (1..max stars), "scale" (min..max) and "time" (HH:MM), for the same reason (0.3.12).
    */
   type: FormFieldType | string;
   required?: boolean;
@@ -2337,6 +2338,13 @@ export interface FormField {
   placeholder?: string;
   help_text?: string;
   options?: FormFieldOption[];
+  /** rating: how many stars (3-10, default 5). scale: the highest number (2-10, default 10). */
+  max?: number;
+  /** scale: the lowest number, 0 or 1 (default 0). */
+  min?: number;
+  /** scale: words beside the lowest and highest numbers ("Not likely", "Very likely"). */
+  min_label?: string;
+  max_label?: string;
   show_when?: FormFieldShowWhen | null;
   max_length?: number | null;
   min_length?: number | null;
