@@ -27,6 +27,11 @@
       "import": "./dist/react/DashVideo.js",
       "default": "./dist/react/DashVideo.js"
     },
+    "./dashboards": {
+      "types": "./dist/dashboards/index.d.ts",
+      "import": "./dist/dashboards/index.js",
+      "default": "./dist/dashboards/index.js"
+    },
     "./utils": {
       "types": "./dist/utils/index.d.ts",
       "import": "./dist/utils/index.js",
