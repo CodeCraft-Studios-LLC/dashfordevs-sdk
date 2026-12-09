@@ -25,6 +25,8 @@ export type StoredSession = {
 };
 
 const MAX_AGE = 60 * 60 * 24 * 30;
+const TAG_BYTES = 16;
+const IV_BYTES = 12;
 
 function b64url(input: Buffer): string {
   return input.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -41,12 +43,14 @@ function keyFor(secret: string): Buffer {
   return createHash("sha256").update(secret).digest();
 }
 
+const HEADER = b64url(Buffer.from(JSON.stringify({ alg: "dir", enc: "A256GCM" })));
+
 export function seal(session: StoredSession, secret: string): string {
   const key = keyFor(secret);
-  const header = b64url(Buffer.from(JSON.stringify({ alg: "dir", enc: "A256GCM" })));
-  const iv = randomBytes(12);
+  const header = HEADER;
+  const iv = randomBytes(IV_BYTES);
   const payload = { ...session, exp: Math.floor(Date.now() / 1000) + MAX_AGE };
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
   cipher.setAAD(Buffer.from(header));
   const ct = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
   // Compact JWE: header . encrypted key (empty for "dir") . iv . ciphertext . tag
@@ -59,9 +63,14 @@ export function open(token: string, secret: string): StoredSession | null {
     const parts = token.split(".");
     if (parts.length !== 5) return null;
     const [header, , iv, ct, tag] = parts;
-    const decipher = createDecipheriv("aes-256-gcm", keyFor(secret), fromB64url(iv));
+    // Exact shapes only: Node accepts truncated GCM tags, which would weaken the authentication.
+    if (header !== HEADER || parts[1] !== "") return null;
+    const ivBytes = fromB64url(iv);
+    const tagBytes = fromB64url(tag);
+    if (ivBytes.length !== IV_BYTES || tagBytes.length !== TAG_BYTES) return null;
+    const decipher = createDecipheriv("aes-256-gcm", keyFor(secret), ivBytes, { authTagLength: TAG_BYTES });
     decipher.setAAD(Buffer.from(header));
-    decipher.setAuthTag(fromB64url(tag));
+    decipher.setAuthTag(tagBytes);
     const text = Buffer.concat([decipher.update(fromB64url(ct)), decipher.final()]).toString("utf8");
     const payload = JSON.parse(text) as StoredSession & { exp?: number };
     if (typeof payload.exp !== "number" || payload.exp < Date.now() / 1000) return null;
@@ -88,7 +97,13 @@ export function readCookie(req: Request, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(";")) {
     const i = part.indexOf("=");
-    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(i + 1).trim());
+      } catch {
+        return undefined; // bad percent-encoding: treat as missing
+      }
+    }
   }
   return undefined;
 }

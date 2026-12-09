@@ -36,15 +36,24 @@ export type DashboardAuth = {
   callback(req: Request): Promise<Response>;
   logout(req: Request): Promise<Response>;
   session(req: Request): Promise<DashSession | null>;
-  /** The access token, refreshed first when under 60 seconds is left. */
+  /**
+   * The access token, refreshed first when under 60 seconds is left.
+   *
+   * This does NOT write the rotated session cookie (it only has a Request). Refresh tokens rotate, so
+   * an app must refresh in ONE place with accessTokenResult(req) and append its `setCookie` to the
+   * response; otherwise the browser keeps a dead refresh token.
+   */
   accessToken(req: Request): Promise<string | null>;
-  /** Like accessToken, plus the Set-Cookie to send when a refresh rotated the session. */
+  /**
+   * Like accessToken, plus the Set-Cookie to send: the rotated session after a refresh, or an expired
+   * session cookie when the refresh failed (so session() stops reporting a signed-in user).
+   */
   accessTokenResult(req: Request): Promise<{ token: string | null; setCookie: string | null }>;
 };
 
-const STATE = "dfd_oidc_state";
-const VERIFIER = "dfd_oidc_verifier";
-const NEXT = "dfd_oidc_next";
+// Transient sign-in cookies. Over https they take the __Host- prefix (Secure, Path=/, no Domain) so a
+// sibling *.dashfordevs.com host cannot plant them; plain http localhost cannot set Secure, so it
+// keeps the bare names.
 const TRANSIENT_AGE = 600;
 const REFRESH_WINDOW = 60;
 
@@ -57,7 +66,7 @@ function fromEnv(): DashboardAuthConfig {
     redirectUri: env.OIDC_REDIRECT_URI ?? "",
     baseUrl: env.APP_BASE_URL ?? "",
     sessionSecret: env.SESSION_SECRET ?? "",
-    scopes: "openid profile email",
+    scopes: "openid profile email accounts:profile:read accounts:orgs:read",
   };
 }
 
@@ -79,6 +88,10 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
   const config: DashboardAuthConfig = { ...fromEnv(), ...overrides };
   const issuer = config.issuer.replace(/\/+$/, "");
   const secure = !/^http:\/\/(localhost|127\.0\.0\.1)/.test(config.baseUrl || config.redirectUri);
+  const pre = secure ? "__Host-" : "";
+  const STATE = `${pre}dfd_oidc_state`;
+  const VERIFIER = `${pre}dfd_oidc_verifier`;
+  const NEXT = `${pre}dfd_oidc_next`;
   const jar = (name: string, value: string, maxAge: number) => cookieHeader(name, value, { secure, maxAge });
 
   function redirect(location: string, cookies: string[] = [], status = 302): Response {
@@ -107,6 +120,15 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
 
   function storedFrom(tokens: TokenResponse, previous: StoredSession | null): StoredSession {
     const claims = claimsOf(tokens.id_token);
+    if (
+      typeof tokens.access_token !== "string" ||
+      !tokens.access_token ||
+      typeof tokens.expires_in !== "number" ||
+      !Number.isFinite(tokens.expires_in) ||
+      !(typeof claims.sub === "string" ? claims.sub : previous?.userId)
+    ) {
+      throw new Error("invalid token response");
+    }
     return {
       userId: String(claims.sub ?? previous?.userId ?? ""),
       name: String(claims.name ?? previous?.name ?? ""),
@@ -259,7 +281,7 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
         const next = await refreshed(s);
         return { token: next.access, setCookie: jar(SESSION_COOKIE, seal(next, config.sessionSecret), SESSION_MAX_AGE) };
       } catch {
-        return { token: null, setCookie: null };
+        return { token: null, setCookie: jar(SESSION_COOKIE, "", 0) };
       }
     },
 

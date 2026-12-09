@@ -82,9 +82,9 @@ describe("dashboard sign-in", () => {
     expect(url.searchParams.get("state")).toBeTruthy();
 
     const cookies = res.headers.getSetCookie();
-    const verifier = cookies.find((c) => c.startsWith("dfd_oidc_verifier="))!.split(";")[0].split("=")[1];
+    const verifier = cookies.find((c) => c.startsWith("__Host-dfd_oidc_verifier="))!.split(";")[0].split("=")[1];
     expect(url.searchParams.get("code_challenge")).toBe(createHash("sha256").update(verifier).digest("base64url"));
-    expect(cookies.find((c) => c.startsWith("dfd_oidc_state="))).toContain(url.searchParams.get("state")!);
+    expect(cookies.find((c) => c.startsWith("__Host-dfd_oidc_state="))).toContain(url.searchParams.get("state")!);
     for (const c of cookies) {
       expect(c).toContain("HttpOnly");
       expect(c).toContain("Secure");
@@ -128,7 +128,7 @@ describe("dashboard sign-in", () => {
     const auth = createDashboardAuth(CONFIG);
     const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
     const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
-    const calls = tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600 }]);
+    const calls = tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600, id_token: idToken({ sub: "u" }) }]);
     await auth.callback(new Request(`${CONFIG.redirectUri}?code=abc&state=${state}`, { headers: { cookie: cookieHeaderFrom(login) } }));
     expect(calls[0].url).toBe("https://accounts.dashfordevs.com/o/token/");
     expect(calls[0].init.headers.Authorization).toBe("Basic " + Buffer.from("dash-client:shh").toString("base64"));
@@ -145,12 +145,45 @@ describe("dashboard sign-in", () => {
     }
   });
 
+  it("uses __Host- transient cookies over https and bare names on http localhost", async () => {
+    const https = await createDashboardAuth(CONFIG).login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
+    expect(https.headers.getSetCookie().every((c) => c.startsWith("__Host-dfd_oidc_"))).toBe(true);
+    const local = createDashboardAuth({ ...CONFIG, baseUrl: "http://localhost:3000", redirectUri: "http://localhost:3000/api/auth/callback" });
+    const res = await local.login(new Request("http://localhost:3000/api/auth/login"));
+    expect(res.headers.getSetCookie().every((c) => c.startsWith("dfd_oidc_") && !c.includes("Secure"))).toBe(true);
+  });
+
+  it("requests the accounts profile and orgs scopes by default", async () => {
+    const res = await createDashboardAuth(CONFIG).login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
+    expect(new URL(res.headers.get("location")!).searchParams.get("scope")).toBe("openid profile email accounts:profile:read accounts:orgs:read");
+  });
+
+  it("callback rejects a token response without a usable access token, sub or expiry (502, transients cleared)", async () => {
+    const bad = [
+      { refresh_token: "r", expires_in: 600 },
+      { access_token: "a", refresh_token: "r", expires_in: "soon", id_token: idToken({ sub: "u" }) },
+      { access_token: "a", refresh_token: "r", expires_in: 600, id_token: idToken({ name: "No Sub" }) },
+      { access_token: "a", refresh_token: "r", expires_in: 600 },
+    ];
+    for (const tokens of bad) {
+      const auth = createDashboardAuth(CONFIG);
+      const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
+      const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+      tokenFetch([tokens]);
+      const res = await auth.callback(new Request(`${CONFIG.redirectUri}?code=abc&state=${state}`, { headers: { cookie: cookieHeaderFrom(login) } }));
+      expect(res.status).toBe(502);
+      const set = res.headers.getSetCookie();
+      expect(set.some((c) => c.startsWith("dfd_dash_session=") && !c.includes("Max-Age=0"))).toBe(false);
+      expect(set.filter((c) => c.startsWith("__Host-dfd_oidc_") && c.includes("Max-Age=0"))).toHaveLength(3);
+    }
+  });
+
   it("a tampered next cookie is ignored too", async () => {
     const auth = createDashboardAuth(CONFIG);
     const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
     const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
-    tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600 }]);
-    const cookie = cookieHeaderFrom(login).replace(/dfd_oidc_next=[^;]*/, "dfd_oidc_next=" + encodeURIComponent("https://evil.example"));
+    tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600, id_token: idToken({ sub: "u" }) }]);
+    const cookie = cookieHeaderFrom(login).replace(/__Host-dfd_oidc_next=[^;]*/, "__Host-dfd_oidc_next=" + encodeURIComponent("https://evil.example"));
     const res = await auth.callback(new Request(`${CONFIG.redirectUri}?code=abc&state=${state}`, { headers: { cookie } }));
     expect(res.headers.get("location")).toBe("/");
   });
@@ -190,6 +223,41 @@ describe("dashboard sign-in", () => {
     const fresh = new Request("https://acme.dashboards.dashfordevs.com/", { headers: { cookie: result.setCookie!.split(";")[0] } });
     expect(await auth.session(fresh)).toMatchObject({ userId: "user__1", name: "Ada Lovelace" });
     expect(await auth.accessToken(fresh)).toBe("access-2");
+  });
+
+  it("a failed refresh clears the session cookie", async () => {
+    const auth = createDashboardAuth(CONFIG);
+    const { cb } = await signIn(auth, "/", 30);
+    tokenFetch([]); // token endpoint answers 400
+    const req = new Request("https://acme.dashboards.dashfordevs.com/", { headers: { cookie: cookieHeaderFrom(cb) } });
+    const result = await auth.accessTokenResult(req);
+    expect(result.token).toBeNull();
+    expect(result.setCookie).toMatch(/^dfd_dash_session=;/);
+    expect(result.setCookie).toContain("Max-Age=0");
+  });
+
+  it("a truncated GCM tag or odd iv is rejected", async () => {
+    const { cb } = await signIn(createDashboardAuth(CONFIG));
+    const auth = createDashboardAuth(CONFIG);
+    const token = decodeURIComponent(cookieHeaderFrom(cb).match(/dfd_dash_session=([^;]*)/)![1]);
+    const ask = (t: string) => auth.session(new Request("https://acme.dashboards.dashfordevs.com/", { headers: { cookie: `dfd_dash_session=${encodeURIComponent(t)}` } }));
+    expect(await ask(token)).not.toBeNull();
+    const parts = token.split(".");
+    for (const n of [4, 8, 12, 15]) {
+      const tag = Buffer.from(parts[4], "base64url").subarray(0, n).toString("base64url");
+      expect(await ask([...parts.slice(0, 4), tag].join(".")), `tag ${n}`).toBeNull();
+    }
+    expect(await ask([parts[0], parts[1], Buffer.from(parts[2], "base64url").subarray(0, 8).toString("base64url"), parts[3], parts[4]].join("."))).toBeNull();
+    expect(await ask(["e30", ...parts.slice(1)].join("."))).toBeNull();
+  });
+
+  it("a cookie with bad percent-encoding is treated as missing", async () => {
+    const auth = createDashboardAuth(CONFIG);
+    const req = new Request("https://acme.dashboards.dashfordevs.com/", { headers: { cookie: "dfd_dash_session=%" } });
+    expect(await auth.session(req)).toBeNull();
+    expect(await auth.accessToken(req)).toBeNull();
+    const cb = await auth.callback(new Request(`${CONFIG.redirectUri}?code=a&state=b`, { headers: { cookie: "__Host-dfd_oidc_state=%; __Host-dfd_oidc_verifier=%" } }));
+    expect(cb.status).toBe(400);
   });
 
   it("accessToken does not refresh when enough time is left", async () => {
