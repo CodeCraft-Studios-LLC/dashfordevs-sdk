@@ -158,6 +158,37 @@ describe("paymentMethods.remove", () => {
     await d.paymentMethods.remove("a/b");
     expect(calls[1].url).toBe(`${PAPI}/api/customer/payment-methods/a%2Fb/delete/`);
   });
+
+  it("the customer's only card: a typed LastPaymentMethodError with the server's sentence (409)", async () => {
+    const message = "Add another card before removing this one.";
+    const { fetchMock } = recorder(() => ({
+      status: 409,
+      body: { error: "last_payment_method", code: "last_payment_method", message },
+    }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    d.auth.setToken("access_1");
+    const err = await d.paymentMethods.remove("ppro__only").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(V2.LastPaymentMethodError);
+    expect(err).toBeInstanceOf(V2.DashApiError);
+    expect(V2.isDashApiError(err)).toBe(true);
+    expect(V2.isLastPaymentMethodError(err)).toBe(true);
+    expect(V2.LAST_PAYMENT_METHOD).toBe("last_payment_method");
+    expect([err.status, err.code, err.message, err.retryable]).toEqual([409, "last_payment_method", message, false]);
+  });
+
+  it("other refusals stay plain DashApiErrors (card_in_use)", async () => {
+    const { fetchMock } = recorder(() => ({
+      status: 409,
+      body: { error: "card_in_use", message: "This card pays for a subscription. Move the subscription to another card first." },
+    }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    d.auth.setToken("access_1");
+    const err = await d.paymentMethods.remove("ppro__sub").catch((e: unknown) => e);
+    expect(V2.isDashApiError(err)).toBe(true);
+    expect(err).not.toBeInstanceOf(V2.LastPaymentMethodError);
+    expect(V2.isLastPaymentMethodError(err)).toBe(false);
+    expect(err.code).toBe("card_in_use");
+  });
 });
 
 describe("newsletter sign-up", () => {

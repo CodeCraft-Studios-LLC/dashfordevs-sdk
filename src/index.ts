@@ -139,7 +139,13 @@ export type { StripeBilling, StripeCardState, StripeCardTargets, StripeFieldStyl
 export { GooglePayCSR } from "./processors/google-pay.js";
 
 // v2 additions
-export { DashApiError, isDashApiError } from "./core/errors.js";
+export {
+  DashApiError,
+  isDashApiError,
+  LAST_PAYMENT_METHOD,
+  LastPaymentMethodError,
+  isLastPaymentMethodError,
+} from "./core/errors.js";
 export { API_TARGETS, CDN_BASE, DEFAULT_API_BASE, resolveApiBase, describeApiBase } from "./core/config.js";
 export type { ApiTarget } from "./core/config.js";
 export type { DashFetchOptions } from "./core/transport.js";

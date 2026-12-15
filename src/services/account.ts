@@ -10,6 +10,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { LAST_PAYMENT_METHOD, LastPaymentMethodError, isDashApiError } from "../core/errors.js";
 import type {
   ChangeSubscriptionPlanOptions,
   CreateSubscriptionOptions,
@@ -188,12 +189,23 @@ export class PaymentMethodsModule {
   }
 
   /**
-   * Forget a saved card. The server decides whether a subscription blocks it
-   * (409 `card_in_use`). DELETE: v1 sent POST, which papi's route refuses (405).
+   * Forget a saved card. The server decides what blocks it: a subscription it pays
+   * for (409 `card_in_use`), or being the customer's only card (409
+   * `last_payment_method`, thrown as a LastPaymentMethodError whose message is
+   * "Add another card before removing this one."). Removing the default card
+   * makes another one the default. DELETE: v1 sent POST, which papi's route
+   * refuses (405).
    */
   async remove(profileId: number | string): Promise<{ success?: boolean; message?: string }> {
     const url = `${this.client.baseURL}/api/customer/payment-methods/${encodeURIComponent(String(profileId))}/delete/`;
-    return this.client._fetch(url, { method: "DELETE", headers: this._auth() });
+    try {
+      return await this.client._fetch(url, { method: "DELETE", headers: this._auth() });
+    } catch (err) {
+      if (isDashApiError(err) && err.status === 409 && err.code === LAST_PAYMENT_METHOD) {
+        throw new LastPaymentMethodError(err);
+      }
+      throw err;
+    }
   }
 
   /** Make one card the default for future charges. */

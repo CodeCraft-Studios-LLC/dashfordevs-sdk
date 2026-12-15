@@ -86,3 +86,34 @@ export class DashApiError extends Error {
 export function isDashApiError(err: unknown): err is DashApiError {
   return err instanceof DashApiError || (!!err && typeof err === "object" && (err as any).name === "DashApiError");
 }
+
+/** The code payments answers (409) when a customer tries to remove their only saved card. */
+export const LAST_PAYMENT_METHOD = "last_payment_method";
+
+/**
+ * `paymentMethods.remove` on the customer's only saved card: refused (409). The
+ * message is the server's sentence for the page ("Add another card before
+ * removing this one."). Still a DashApiError (same `name`, status, code and
+ * details), so existing `catch` blocks keep working.
+ */
+export class LastPaymentMethodError extends DashApiError {
+  declare readonly code: typeof LAST_PAYMENT_METHOD;
+
+  constructor(from: DashApiError) {
+    super({
+      message: from.message || "Add another card before removing this one.",
+      status: from.status,
+      code: LAST_PAYMENT_METHOD,
+      details: from.details,
+      method: from.method,
+      url: from.url,
+      requestId: from.requestId,
+      retryable: false,
+      cause: from,
+    });
+  }
+}
+
+export function isLastPaymentMethodError(err: unknown): err is LastPaymentMethodError {
+  return isDashApiError(err) && err.code === LAST_PAYMENT_METHOD;
+}

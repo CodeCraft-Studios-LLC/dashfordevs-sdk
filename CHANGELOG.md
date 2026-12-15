@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `dash.paymentMethods.remove(id)` on the customer's only saved card throws `LastPaymentMethodError` (payments
+  answers `409 last_payment_method`, "Add another card before removing this one."). It is still a `DashApiError`;
+  `isLastPaymentMethodError(err)` and `LAST_PAYMENT_METHOD` are exported.
+
 ## 0.4.0 (2026-12-14)
 
 - Calendar: `dash.calendar.getFreeSlots({ date | month | from/to, duration, step, minNotice })` answers the times
