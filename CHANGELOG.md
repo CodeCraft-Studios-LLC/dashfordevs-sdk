@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 (2026-12-15)
 
+- Thread admin methods (`dash.admin` email threads with the secret key) reach the built routes: shared
+  mailboxes, HIPAA organizations get metadata only. They no longer answer 501.
 - `dash.paymentMethods.remove(id)` on the customer's only saved card throws `LastPaymentMethodError` (payments
   answers `409 last_payment_method`, "Add another card before removing this one."). It is still a `DashApiError`;
   `isLastPaymentMethodError(err)` and `LAST_PAYMENT_METHOD` are exported.
