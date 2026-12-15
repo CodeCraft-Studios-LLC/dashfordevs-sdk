@@ -132,3 +132,47 @@ export function assertServerOnlyKey(key: string | undefined): void {
     );
   }
 }
+
+// ─── Cloudflare Turnstile ───────────────────────────────────────────────────
+
+export const TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+export interface TurnstileCheck {
+  success: boolean;
+  /** Cloudflare's `error-codes` (e.g. "invalid-input-response", "timeout-or-duplicate"). */
+  errors: string[];
+}
+
+/**
+ * Check a Turnstile token against YOUR widget's secret, on your server, with
+ * the visitor's IP. A token is good once: check it in one place only.
+ *
+ *   import { verifyTurnstile } from "dash4devs/security"
+ *   const { success } = await verifyTurnstile(token, { secret: process.env.TURNSTILE_SECRET_KEY!, ip })
+ *
+ * Never throws: a network failure answers `{ success: false, errors: ["network-error"] }`.
+ */
+export async function verifyTurnstile(
+  token: string | null | undefined,
+  options: { secret: string; ip?: string | null; fetch?: typeof fetch; timeoutMs?: number }
+): Promise<TurnstileCheck> {
+  if (!options || !options.secret) return { success: false, errors: ["missing-input-secret"] };
+  if (!token || typeof token !== "string") return { success: false, errors: ["missing-input-response"] };
+  const body = new URLSearchParams({ secret: options.secret, response: token });
+  if (options.ip) body.set("remoteip", String(options.ip));
+  const impl = options.fetch || (typeof globalThis !== "undefined" ? globalThis.fetch : undefined);
+  if (typeof impl !== "function") return { success: false, errors: ["network-error"] };
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs ?? 10_000) : null;
+  try {
+    const res = await impl(TURNSTILE_SITEVERIFY_URL, { method: "POST", body, signal: controller?.signal });
+    const data: any = await res.json().catch(() => ({}));
+    if (data && data.success === true) return { success: true, errors: [] };
+    const codes = data && Array.isArray(data["error-codes"]) ? data["error-codes"].map(String) : [];
+    return { success: false, errors: codes.length ? codes : ["verification-failed"] };
+  } catch {
+    return { success: false, errors: ["network-error"] };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

@@ -198,3 +198,10 @@ describe("browser guards and branding", () => {
     spy.mockRestore();
   });
 });
+
+describe("turnstileSecret never runs in a browser", () => {
+  it("the constructor refuses it", () => {
+    expect(() => new V2.DashClient({ apiKey: "pk_test_x", turnstileSecret: "0x_secret" })).toThrow(/turnstileSecret is a SECRET/);
+    expect(() => new V2.DashClient({ apiKey: "pk_test_x" })).not.toThrow();
+  });
+});

@@ -469,6 +469,13 @@ export interface DashClientOptions {
    * URLs, click text and customer ids can carry PHI).
    */
   analytics?: "deidentified" | "legacy";
+  /**
+   * Your Cloudflare Turnstile widget's SECRET key, server only (refused in a
+   * browser). With it, `contact.submit({ turnstile_token })` checks the token
+   * against your widget with the visitor's IP before sending, and never
+   * forwards it. Usually `process.env.TURNSTILE_SECRET_KEY`.
+   */
+  turnstileSecret?: string;
 }
 
 /** Cart state as returned by the cart endpoints (setLocations, get). */

@@ -85,6 +85,8 @@ export class DashClient {
   readonly _transport: TransportSettings;
   /** "deidentified" (default) or "legacy" analytics payloads. */
   readonly _analyticsMode: "deidentified" | "legacy";
+  /** The site's own Turnstile secret (server only), for contact.submit. Never sent to papi. */
+  readonly _turnstileSecret: string | null;
 
   readonly products: ProductsModule;
   readonly categories: CategoriesModule;
@@ -176,6 +178,13 @@ export class DashClient {
           "Use your PUBLIC key (pk_*) for NEXT_PUBLIC_ env vars.\n"
       );
     }
+
+    if (opts.turnstileSecret && typeof window !== "undefined") {
+      throw new Error(
+        "dash4devs: turnstileSecret is a SECRET. Check Turnstile in a server route, never in the browser."
+      );
+    }
+    this._turnstileSecret = typeof opts.turnstileSecret === "string" && opts.turnstileSecret ? opts.turnstileSecret : null;
 
     this.apiKey = apiKey;
     this.baseURL = resolveApiBase(opts);

@@ -10,6 +10,8 @@
  */
 
 import type { DashClient } from "../client.js";
+import { DashApiError } from "../core/errors.js";
+import { verifyTurnstile } from "../security/index.js";
 import type {
   BlogCategoriesListResponse,
   BlogPostGetOptions,
@@ -392,13 +394,52 @@ export class ContactModule {
     this.client = client;
   }
 
-  /** Submit a contact form (optionally with a Cloudflare Turnstile token). */
-  async submit(data: ContactSubmitData): Promise<{ success: boolean; message: string; submission_id: string }> {
+  /**
+   * Submit a contact form.
+   *
+   * Turnstile: create the client with your widget's secret
+   * (`turnstileSecret`, server only) and pass the widget's token as
+   * `turnstile_token`. The SDK checks it with Cloudflare against YOUR widget,
+   * with the visitor's IP (`metadata.ip_address`), before anything is sent;
+   * a missing or bad token throws `DashApiError` 400 `captcha_failed`. The
+   * token never reaches papi. Pass `{ turnstile: false }` when your route has
+   * already checked it (a token is good once).
+   *
+   * Without `turnstileSecret` a `turnstile_token` is passed on as before.
+   */
+  async submit(
+    data: ContactSubmitData,
+    options: { turnstile?: boolean } = {}
+  ): Promise<{ success: boolean; message: string; submission_id: string }> {
     const url = `${this.client.baseURL}/api/storefront/contact`;
+    const secret = this.client._turnstileSecret;
+    let payload: ContactSubmitData = data;
+
+    if (secret && options.turnstile !== false) {
+      const { turnstile_token: token, ...rest } = data || ({} as ContactSubmitData);
+      const ip = rest.metadata && typeof rest.metadata.ip_address === "string" ? rest.metadata.ip_address : undefined;
+      const check = await verifyTurnstile(token, { secret, ip, fetch: this.client._transport.fetch });
+      if (!check.success) {
+        const details = { error: "captcha_failed", message: "Captcha verification failed", details: check.errors };
+        throw new DashApiError({
+          message: details.message,
+          status: 400,
+          code: "captcha_failed",
+          details,
+          method: "POST",
+          url,
+          retryable: check.errors.includes("network-error"),
+        });
+      }
+      payload = rest as ContactSubmitData;
+    } else if (secret && data) {
+      const { turnstile_token: _spent, ...rest } = data;
+      payload = rest as ContactSubmitData;
+    }
 
     return this.client._fetch(url, {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
   }
 }

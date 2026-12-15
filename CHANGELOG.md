@@ -18,6 +18,13 @@
   `createPageItem`, `updatePageItem` (merges `custom_fields` and `metadata`), `deletePageItem`,
   `listPageItemImages`, `uploadPageItemImage`, `deletePageItemImage`, `listPageItemGallery`, `addPageItemGallery`.
   A `FormData` body passed to `dash._fetch` now goes out with its own multipart content type.
+- Turnstile on contact forms is checked against the **site's own** widget. Create the server client with
+  `turnstileSecret: process.env.TURNSTILE_SECRET_KEY` and pass `turnstile_token`: `contact.submit()` verifies it
+  with Cloudflare, with the visitor's IP from `metadata.ip_address`, before anything is sent; a missing or bad
+  token throws `DashApiError` 400 `captcha_failed`, and the token never reaches papi (which could only check the
+  platform's widget). `{ turnstile: false }` skips it when your route already checked. `verifyTurnstile(token,
+  { secret, ip })` from `dash4devs/security` does the check alone. `turnstileSecret` is refused in a browser.
+  Without it nothing changes.
 
 ## 0.3.12 (2026-12-08)
 

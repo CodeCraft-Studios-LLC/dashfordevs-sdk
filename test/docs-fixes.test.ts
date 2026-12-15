@@ -264,3 +264,67 @@ describe("page groups with a secret key (dash.admin)", () => {
     expect(calls[0].url).toBe(`${PAPI}/api/storefront/admin/page-groups/a%20b/items/c%2Fd`);
   });
 });
+
+describe("Turnstile: the site's own widget, checked with the site's secret and the visitor's IP", () => {
+  const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+  const contact = { name: "Ada", email: "a@b.co", content: "Hello there", metadata: { ip_address: "203.0.113.9" } };
+
+  function cloudflare(success: boolean) {
+    return (url: string) =>
+      url === SITEVERIFY
+        ? { body: success ? { success: true } : { success: false, "error-codes": ["invalid-input-response"] } }
+        : { status: 201, body: { success: true, message: "ok", submission_id: "cf_1" } };
+  }
+
+  it("with turnstileSecret: verified at Cloudflare first, the token never reaches papi", async () => {
+    const { fetchMock, calls } = recorder(cloudflare(true));
+    const d = new V2.DashClient({ apiKey: "sk_test_x", fetch: fetchMock, turnstileSecret: "0x_site_secret" });
+    const r = await d.contact.submit({ ...contact, turnstile_token: "tok_1" });
+    expect(r.submission_id).toBe("cf_1");
+    expect(calls[0].url).toBe(SITEVERIFY);
+    expect(calls[0].method).toBe("POST");
+    const sent = fetchMock.mock.calls[0][1].body as URLSearchParams;
+    expect(String(sent)).toBe("secret=0x_site_secret&response=tok_1&remoteip=203.0.113.9");
+    expect(calls[0].headers["x-api-key"]).toBeUndefined();
+    expect(calls[1].url).toBe(`${PAPI}/api/storefront/contact`);
+    expect(calls[1].body).toEqual(contact);
+  });
+
+  it("a failed check throws papi's captcha_failed error and sends nothing to papi", async () => {
+    const { fetchMock, calls } = recorder(cloudflare(false));
+    const d = new V2.DashClient({ apiKey: "sk_test_x", fetch: fetchMock, turnstileSecret: "0x_site_secret" });
+    const err: any = await d.contact.submit({ ...contact, turnstile_token: "bad" }).catch((e: any) => e);
+    expect(err).toBeInstanceOf(V2.DashApiError);
+    expect([err.status, err.code, err.message]).toEqual([400, "captcha_failed", "Captcha verification failed"]);
+    expect(err.details.details).toEqual(["invalid-input-response"]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("a missing token is a failed check when a secret is set (a bot just leaves it out)", async () => {
+    const { fetchMock, calls } = recorder(cloudflare(true));
+    const d = new V2.DashClient({ apiKey: "sk_test_x", fetch: fetchMock, turnstileSecret: "0x_site_secret" });
+    const err: any = await d.contact.submit(contact).catch((e: any) => e);
+    expect([err.status, err.code]).toEqual([400, "captcha_failed"]);
+    expect(calls).toHaveLength(0);
+    // ...unless the site checked Turnstile itself.
+    await d.contact.submit(contact, { turnstile: false });
+    expect(calls.map((c) => c.url)).toEqual([`${PAPI}/api/storefront/contact`]);
+  });
+
+  it("without a secret nothing changes: the token is passed on as before", async () => {
+    const { fetchMock, calls } = recorder(cloudflare(true));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    await d.contact.submit({ ...contact, turnstile_token: "tok_1" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body.turnstile_token).toBe("tok_1");
+  });
+
+  it("verifyTurnstile is exported for a site's own route", async () => {
+    const S = await import("../dist/security/index.js");
+    const { fetchMock } = recorder(cloudflare(true));
+    expect(await S.verifyTurnstile("tok", { secret: "s", ip: "198.51.100.1", fetch: fetchMock as any })).toEqual({ success: true, errors: [] });
+    expect(String(fetchMock.mock.calls[0][1].body)).toBe("secret=s&response=tok&remoteip=198.51.100.1");
+    expect(await S.verifyTurnstile("", { secret: "s", fetch: fetchMock as any })).toEqual({ success: false, errors: ["missing-input-response"] });
+    expect(fetchMock.mock.calls).toHaveLength(1);
+  });
+});
