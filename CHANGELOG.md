@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (2026-12-15)
+
+- Tag Manager tags are in the HTML the server sends, every one of them. `<DashHeadTags>` and `<DashBodyTags>`
+  rendered scripts published as "After the Page Is Interactive" or "When the Browser Is Idle" through
+  `next/script`, which puts nothing in the server HTML for those strategies (the stub the tests used did), so a
+  custom inline tag such as `<script>alert(1)</script>` never reached the page source. Now an after-interactive
+  script with a `src` is a real `<script defer src>`, and inline code and idle scripts are held in place as
+  `<script type="text/plain" data-dash-load="after_interactive|lazy">` and run by a small inline loader
+  (`DASH_TAGS_LOADER_JS`, `<script id="dash-tags-loader">`, once per page) when the document is parsed or the
+  browser is idle. The loader makes real `<script>` elements (code set through innerHTML never runs), keeps the
+  tag's attributes and nonce, and runs top-level code in the global scope as a plain `<script>` would.
+  `dashTagsCsp()` adds the loader's `'sha256-...'` to `script-src` when a page needs it. New exports:
+  `renderTagNodesSSR`, `renderDeferredTagNode`, `renderTagsLoader`, `DASH_TAGS_LOADER_JS`. `renderTagNodes`
+  and `DashTagScripts` are unchanged for sites that render nodes themselves.
 
 - Tag Manager (tagmanager.dashfordevs.com). `dash.tagmanager.tags.load({ scope, container, host, env })` reads the
   site's published tags with the public key (papi `tags/published`): `{ version, container, hipaa, head, bodyStart,
@@ -11,7 +24,7 @@
   exported, and so are the types (`TagNode`, `TagPayload`, `TagContainer`, `Tag`, `TagVersion`, `TagVendor`...).
 - New entry `dash4devs/next` (`next` is an optional peer dependency): `<DashHeadTags>` and `<DashBodyTags>` (async
   Server Components; Next's Data Cache under `dash-tags`, 5 minutes; render nothing when the load fails),
-  `DashTagScripts` (after-interactive and lazy scripts through `next/script`), `dashVerification(dash)` for
+  `DashTagScripts` (client-only after-interactive and lazy scripts through `next/script`), `dashVerification(dash)` for
   `generateMetadata`, `dashTagsCsp(dash)` (origins and inline hashes per CSP directive) and
   `dashTagsRevalidate(secret)` (the signed route publish calls; 300-second window; `revalidateTag("dash-tags")`).
   Only the contract's elements render: meta, link, https script, inline script, style, and `<noscript>` `<img>`
@@ -30,6 +43,10 @@
   for `charge()`. `mountCard()` and `usesCardElements` cover Dash Pay too. `DashPayCSR` is exported from
   `dash4devs` and `dash4devs/processors`. Stores on their own Stripe keys are unchanged (Link stays off).
 
+## 0.4.1 (2026-12-15)
+
+- Thread admin methods (`dash.admin` email threads with the secret key) reach the built routes: shared
+  mailboxes, HIPAA organizations get metadata only. They no longer answer 501.
 - `dash.paymentMethods.remove(id)` on the customer's only saved card throws `LastPaymentMethodError` (payments
   answers `409 last_payment_method`, "Add another card before removing this one."). It is still a `DashApiError`;
   `isLastPaymentMethodError(err)` and `LAST_PAYMENT_METHOD` are exported.

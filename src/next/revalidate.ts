@@ -32,6 +32,19 @@ export async function hmacSha256Hex(secret: string, message: string): Promise<st
   return nodeCrypto.createHmac("sha256", secret).update(message).digest("hex");
 }
 
+/** base64 SHA-256 of a text (a CSP hash source is `'sha256-<this>'`). */
+export async function sha256Base64(text: string): Promise<string> {
+  const subtle = (globalThis as any).crypto?.subtle;
+  if (!subtle) {
+    const nodeCrypto = await import("node:crypto");
+    return nodeCrypto.createHash("sha256").update(text).digest("base64");
+  }
+  const bytes = new Uint8Array(await subtle.digest("SHA-256", encoder.encode(text)));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
 function sameText(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;

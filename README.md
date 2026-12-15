@@ -192,7 +192,9 @@ to every organization, its secret-key calls answer `403` with `code: "coming_soo
 import { DashClient } from "dash4devs";
 import { DashHeadTags, DashBodyTags, dashVerification } from "dash4devs/next";
 
-const dash = new DashClient({ apiKey: process.env.NEXT_PUBLIC_DEVDASH_PUBLIC_KEY! });
+// The layout runs on the server: use the secret key. papi refuses a public key that sends no Origin
+// (403 origin_not_allowed), and a server request has none, so a pk_ key here renders no tags.
+const dash = new DashClient({ apiKey: process.env.DEVDASH_SECRET_KEY! });
 
 export async function generateMetadata() {
   return { verification: await dashVerification(dash) };   // Google, Yandex, other: { name: content }
@@ -214,8 +216,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 - **What renders.** Tags are parsed when they are saved, so a site only ever renders `<meta>`,
   `<link>`, `<script src="https://...">`, inline `<script>`, `<style>` and, in the body, `<noscript>`
-  with `<img>` pixels. Anything else is dropped. Scripts published as "after interactive" or "lazy"
-  load through `next/script` (`DashTagScripts`, rendered for you), so they never block the first paint.
+  with `<img>` pixels. Anything else is dropped. Every tag is in the HTML the server sends. Scripts
+  published as "after interactive" or "lazy" never block the first paint: one with a `src` is a
+  `<script defer>`, inline code and idle scripts are held as `<script type="text/plain"
+  data-dash-load>` and a small inline loader (`#dash-tags-loader`, allowed by `dashTagsCsp`) runs them
+  as real scripts once the page is parsed (after interactive) or idle (lazy).
 - **Never breaks the page.** Every load goes through Next's Data Cache (`tags: ["dash-tags"]`, 5
   minutes). If it fails, the components render nothing and log one warning.
 - **Scope.** Layouts do not know the path, so pass `scope="authenticated"` to the components in your

@@ -205,10 +205,90 @@ describe("dash4devs/next rendering", () => {
     expect(html).not.toContain("insecure.example");
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("alert(1)");
-    // after_interactive / lazy go through next/script (the stub marks the strategy)
-    expect(html).toContain('src="https://static.hotjar.com/c/hotjar.js" data-strategy="afterInteractive"');
-    expect(html).toContain(`data-strategy="lazyOnload">console.log('lazy')</script>`);
+    // after_interactive / lazy are in the server HTML too: a src as <script defer>, inline code held for the loader
+    expect(html).toContain('<script nonce="n0nce" data-dash-tag="tag__hj" defer="" src="https://static.hotjar.com/c/hotjar.js"></script>');
+    expect(html).toContain(
+      `<script nonce="n0nce" data-dash-tag="tag__lz" type="text/plain" data-dash-load="lazy">console.log('lazy')</script>`
+    );
+    expect(html).toContain(`<script id="dash-tags-loader" nonce="n0nce">${N.DASH_TAGS_LOADER_JS}</script>`);
+    expect(html).not.toContain("data-strategy");
     expect(html.match(/static\.hotjar\.com/g)).toHaveLength(1);
+  });
+
+  it("an inline after-interactive custom tag is in the server HTML, in place, followed by the loader once", async () => {
+    const { dash } = client("pk_test_x", () => ({
+      body: {
+        head: [{ t: "script", inline: 'alert("This tag is working!"); ', attrs: {}, tag: "tag__c", category: "marketing", load: "after_interactive", hash: "'sha256-CCC='" }],
+        bodyEnd: [{ t: "script", src: "https://cdn.example/idle.js", attrs: { type: "module", async: true }, tag: "tag__i", load: "lazy" }],
+      },
+    }));
+    const head = renderToStaticMarkup(await N.DashHeadTags({ dash }));
+    expect(head).toBe(
+      `<script data-dash-tag="tag__c" type="text/plain" data-dash-load="after_interactive">alert("This tag is working!"); </script>` +
+        `<script id="dash-tags-loader">${N.DASH_TAGS_LOADER_JS}</script>`
+    );
+    const body = renderToStaticMarkup(await N.DashBodyTags({ dash, placement: "end" }));
+    expect(body).toBe(
+      `<script type="text/plain" data-dash-tag="tag__i" data-dash-type="module" data-dash-load="lazy" data-dash-src="https://cdn.example/idle.js"></script>` +
+        `<script id="dash-tags-loader">${N.DASH_TAGS_LOADER_JS}</script>`
+    );
+    // a page with nothing deferred gets no loader
+    const { dash: plain } = client("pk_test_x", () => ({ body: { head: [{ t: "script", inline: "x=1", load: "sync" }] } }));
+    expect(renderToStaticMarkup(await N.DashHeadTags({ dash: plain }))).toBe("<script>x=1</script>");
+  });
+
+  it("deferred scripts that fail the checks are dropped, never held", async () => {
+    const { dash } = client("pk_test_x", () => ({
+      body: {
+        head: [
+          { t: "script", inline: "a</script><script>alert(1)", load: "after_interactive" },
+          { t: "script", src: "http://insecure.example/x.js", load: "lazy" },
+          { t: "script", src: "javascript:alert(1)", load: "after_interactive" },
+        ],
+      },
+    }));
+    expect(await N.DashHeadTags({ dash })).toBeNull();
+  });
+
+  it("the loader runs held scripts in the browser, once, in global scope, after parsing and when idle", async () => {
+    const { JSDOM } = await import("jsdom");
+    const { dash } = client("pk_test_x", () => ({
+      body: {
+        head: [
+          { t: "script", inline: "var dashSeen=(window.dashSeen||[]);dashSeen.push('ai');window.dashSeen=dashSeen;function dashGlobal(){return 7}", tag: "tag__a", load: "after_interactive" },
+          { t: "script", inline: "window.dashSeen.push('idle')", tag: "tag__b", load: "lazy" },
+        ],
+        bodyEnd: [{ t: "script", inline: "window.dashSeen.push('body:'+document.getElementById('late').textContent)", tag: "tag__c", load: "after_interactive" }],
+      },
+    }));
+    const head = renderToStaticMarkup(await N.DashHeadTags({ dash, nonce: "abc" }));
+    const end = renderToStaticMarkup(await N.DashBodyTags({ dash, placement: "end", nonce: "abc" }));
+    const html = `<!doctype html><html><head>${head}</head><body><p>hello</p>${end}<p id="late">late</p></body></html>`;
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://site.example/" });
+    const w: any = dom.window;
+    await new Promise<void>((resolve) => {
+      const check = () => (w.document.readyState === "complete" ? setTimeout(resolve, 50) : setTimeout(check, 5));
+      check();
+    });
+    // after_interactive ran once the document was parsed (it saw the paragraph after it), lazy after load
+    expect(w.dashSeen).toEqual(["ai", "body:late", "idle"]);
+    // top-level declarations are globals, as in a plain <script>
+    expect(typeof w.dashGlobal).toBe("function");
+    // two loaders in the HTML, one ran; each held script ran once
+    expect(w.document.querySelectorAll("#dash-tags-loader")).toHaveLength(2);
+    expect(w.document.querySelectorAll('script[data-dash-tag="tag__a"]')).toHaveLength(2);
+    const ran = w.document.querySelector('script[data-dash-tag="tag__a"]:not([type])');
+    expect(ran.parentNode).toBe(w.document.head);
+    dom.window.close();
+  });
+
+  it("dashTagsCsp allows the loader by hash only when a held script needs it", async () => {
+    const { createHash } = await import("node:crypto");
+    const loaderHash = `'sha256-${createHash("sha256").update(N.DASH_TAGS_LOADER_JS).digest("base64")}'`;
+    const held = client("pk_test_x", () => ({ body: { head: [{ t: "script", inline: "x", load: "lazy", hash: "'sha256-X='" }], csp: { hashes: ["'sha256-X='"] } } }));
+    expect((await N.dashTagsCsp(held.dash))["script-src"]).toEqual(["'sha256-X='", loaderHash]);
+    const deferSrc = client("pk_test_x", () => ({ body: { head: [{ t: "script", src: "https://a.example/a.js", load: "after_interactive" }], csp: { script: ["https://a.example"] } } }));
+    expect((await N.dashTagsCsp(deferSrc.dash))["script-src"]).toEqual(["https://a.example"]);
   });
 
   it("verification={false} leaves the verification metas to generateMetadata", async () => {
@@ -267,8 +347,10 @@ describe("dash4devs/next rendering", () => {
 
   it("dashTagsCsp sorts origins and hashes by directive", async () => {
     const { dash } = client("pk_test_x");
+    const { createHash } = await import("node:crypto");
+    const loaderHash = `'sha256-${createHash("sha256").update(N.DASH_TAGS_LOADER_JS).digest("base64")}'`;
     expect(await N.dashTagsCsp(dash)).toEqual({
-      "script-src": ["https://www.googletagmanager.com", "https://static.hotjar.com", "'sha256-AAA='", "'sha256-LLL='", "'sha256-FFF='"],
+      "script-src": ["https://www.googletagmanager.com", "https://static.hotjar.com", "'sha256-AAA='", "'sha256-LLL='", "'sha256-FFF='", loaderHash],
       "style-src": ["'sha256-SSS='"],
       "connect-src": ["https://www.google-analytics.com"],
       "img-src": ["https://www.facebook.com"],

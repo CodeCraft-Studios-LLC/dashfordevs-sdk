@@ -15,6 +15,10 @@
  *
  * Every load goes to Next's Data Cache under the "dash-tags" tag (5 minutes, or until the publish
  * call revalidates it). A failed load renders nothing: a tag outage never breaks the site.
+ *
+ * Every tag is in the HTML the server sends, deferred ones included: "after interactive" scripts with a src
+ * are `<script defer>`, inline and idle ones are held as `<script type="text/plain" data-dash-load>` and run
+ * by a small inline loader (DASH_TAGS_LOADER_JS) once the page is parsed or idle.
  */
 
 import { createElement, Fragment, type ReactElement } from "react";
@@ -25,13 +29,20 @@ import {
   type TagNode,
   type TagPayload,
 } from "../services/tagmanager.js";
-import { isDeferredNode, renderTagNodes } from "./render.js";
-import { DashTagScripts } from "./DashTagScripts.js";
-import { DASH_TAGS_CACHE_TAG } from "./revalidate.js";
+import { DASH_TAGS_LOADER_JS, needsTagsLoader, renderTagNodesSSR } from "./render.js";
+import { DASH_TAGS_CACHE_TAG, sha256Base64 } from "./revalidate.js";
 
 export { DashTagScripts } from "./DashTagScripts.js";
 export type { DashTagScriptsProps } from "./DashTagScripts.js";
-export { renderTagNode, renderTagNodes, isDeferredNode } from "./render.js";
+export {
+  renderTagNode,
+  renderTagNodes,
+  renderTagNodesSSR,
+  renderDeferredTagNode,
+  renderTagsLoader,
+  isDeferredNode,
+  DASH_TAGS_LOADER_JS,
+} from "./render.js";
 export {
   DASH_TAGS_CACHE_TAG,
   DASH_TAGS_SIGNATURE_WINDOW,
@@ -92,12 +103,10 @@ function isVerificationMeta(node: TagNode, other: Set<string>): boolean {
   return VERIFICATION_META.has(name) || other.has(name);
 }
 
-/** SSR elements, then the client loader with only the deferred scripts (the rest never reaches the client bundle). */
-function withDeferred(elements: ReactElement[], nodes: TagNode[], nonce: string | undefined, key: string): ReactElement | null {
-  const deferred = nodes.filter(isDeferredNode);
-  if (!elements.length && !deferred.length) return null;
-  const children = deferred.length ? [...elements, createElement(DashTagScripts, { key, nodes: deferred, nonce })] : elements;
-  return createElement(Fragment, null, ...children);
+/** The nodes as server HTML (deferred scripts included, see renderTagNodesSSR), or null when there are none. */
+function ssr(nodes: TagNode[], region: "head" | "body", nonce: string | undefined, prefix: string): ReactElement | null {
+  const elements = renderTagNodesSSR(nodes, region, nonce, prefix);
+  return elements.length ? createElement(Fragment, null, ...elements) : null;
 }
 
 /**
@@ -113,7 +122,7 @@ export async function DashHeadTags(props: DashTagsProps & { verification?: boole
       const other = new Set(Object.keys(payload.verification?.other || {}).map((k) => k.toLowerCase()));
       nodes = nodes.filter((n) => !isVerificationMeta(n, other));
     }
-    return withDeferred(renderTagNodes(nodes, "head", nonce, "dash-head"), nodes, nonce, "dash-head-deferred");
+    return ssr(nodes, "head", nonce, "dash-head");
   } catch {
     return null;
   }
@@ -129,7 +138,7 @@ export async function DashBodyTags(props: DashTagsProps & { placement?: "start" 
     const payload = await loadDashTags(dash, options);
     const nodes =
       placement === "start" ? payload.bodyStart : placement === "end" ? payload.bodyEnd : [...payload.bodyStart, ...payload.bodyEnd];
-    return withDeferred(renderTagNodes(nodes, "body", nonce, `dash-body-${placement}`), nodes, nonce, `dash-body-${placement}-deferred`);
+    return ssr(nodes, "body", nonce, `dash-body-${placement}`);
   } catch {
     return null;
   }
@@ -195,8 +204,10 @@ export async function dashTagsCsp(dash: DashTagsClient, options: DashTagsLoadOpt
   const styleHashes = new Set(nodes.filter((n) => n?.t === "style" && n.hash).map((n) => n.hash as string));
   const scriptHashes = nodes.filter((n) => n?.t === "script" && n.hash).map((n) => n.hash as string);
   const rest = csp.hashes.filter((h) => !styleHashes.has(h));
+  // Held deferred scripts run through the loader's own inline script: allow it by hash too.
+  const loader = nodes.some(needsTagsLoader) ? [`'sha256-${await sha256Base64(DASH_TAGS_LOADER_JS)}'`] : [];
   return {
-    "script-src": uniq([...csp.script, ...scriptHashes, ...rest]),
+    "script-src": uniq([...csp.script, ...scriptHashes, ...rest, ...loader]),
     "style-src": uniq([...csp.style, ...styleHashes]),
     "connect-src": uniq(csp.connect),
     "img-src": uniq(csp.img),

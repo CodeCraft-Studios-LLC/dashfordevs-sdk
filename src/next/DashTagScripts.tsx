@@ -3,9 +3,10 @@
  * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
  * Written by Juan Molina.
  *
- * The client side of Tag Manager: scripts published as "after interactive" or "lazy" load through
- * next/script, so they never block the first paint. DashHeadTags and DashBodyTags render it; sites do
- * not need to.
+ * Client-only loading of "after interactive" or "lazy" scripts through next/script. Kept for sites that
+ * render nodes themselves with renderTagNodes. DashHeadTags and DashBodyTags no longer use it (since 0.4.2):
+ * next/script puts nothing in the server HTML for these strategies, so they render the scripts server-side
+ * instead (renderTagNodesSSR).
  */
 
 import { createElement, Fragment, type ReactElement } from "react";

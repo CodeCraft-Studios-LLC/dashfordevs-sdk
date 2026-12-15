@@ -147,12 +147,98 @@ export function renderTagNode(node: TagNode, region: TagRegion, key: string, non
   }
 }
 
-/** Every renderable node of a list, in the server's order. */
+/** Every renderable node of a list, in the server's order. Deferred scripts are left out (see `renderTagNodesSSR`). */
 export function renderTagNodes(nodes: TagNode[], region: TagRegion, nonce?: string, prefix = "dash-tag"): ReactElement[] {
   const out: ReactElement[] = [];
   (Array.isArray(nodes) ? nodes : []).forEach((node, i) => {
     const el = renderTagNode(node, region, `${prefix}-${i}`, nonce);
     if (el) out.push(el);
   });
+  return out;
+}
+
+// -----------------------------------------------------------------------------
+// Deferred scripts ("after the page is interactive" / "when the browser is idle"), server-side
+// -----------------------------------------------------------------------------
+
+/**
+ * The loader that runs deferred scripts. It is in the server HTML once per page (it guards itself), waits for
+ * the document to be parsed (after_interactive) or for `load` plus an idle moment (lazy), and turns every held
+ * `<script type="text/plain" data-dash-load>` into a real `<script>` made with createElement: scripts set
+ * through innerHTML never run, created ones do, in the page's global scope. The new script carries the held
+ * one's attributes and nonce and is appended to the same `<head>`/`<body>` (React 19 skips nodes there it did
+ * not render, so hydration is unaffected).
+ */
+export const DASH_TAGS_LOADER_JS =
+  '(function(w,d){if(w.__dashTagsLoader)return;w.__dashTagsLoader=1;' +
+  'function run(kind){var list=d.querySelectorAll(\'script[type="text/plain"][data-dash-load="\'+kind+\'"]\');' +
+  'for(var i=0;i<list.length;i++){var o=list[i];if(o.__dashRan)continue;o.__dashRan=1;' +
+  'var s=d.createElement("script");' +
+  'for(var j=0;j<o.attributes.length;j++){var a=o.attributes[j],n=a.name;' +
+  'if(n==="type"||n==="nonce"||(n.indexOf("data-dash-")===0&&n!=="data-dash-tag"))continue;s.setAttribute(n,a.value)}' +
+  'var t=o.getAttribute("data-dash-type");if(t)s.setAttribute("type",t);if(o.nonce)s.nonce=o.nonce;' +
+  'var src=o.getAttribute("data-dash-src");if(src){s.async=false;s.src=src}else{s.text=o.text}' +
+  '(o.parentNode===d.head?d.head:(d.body||d.head)).appendChild(s)}}' +
+  'function idle(f){(w.requestIdleCallback||function(g){setTimeout(g,1)})(f)}' +
+  'function lazy(){idle(function(){run("lazy")})}' +
+  'function ready(){run("after_interactive");if(d.readyState==="complete")lazy();else w.addEventListener("load",lazy)}' +
+  'if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",ready);else ready()})(window,document);';
+
+/** The loader's `<script>` (id `dash-tags-loader`). */
+export function renderTagsLoader(key: string, nonce?: string): ReactElement {
+  return createElement("script", { key, id: "dash-tags-loader", nonce, dangerouslySetInnerHTML: { __html: DASH_TAGS_LOADER_JS } });
+}
+
+/**
+ * A deferred script node as server HTML. An "after interactive" script with a `src` is a real
+ * `<script defer src>` (it never blocks parsing and runs once the document is parsed). Everything else (inline
+ * code, idle scripts) is held as `<script type="text/plain" data-dash-load="after_interactive|lazy">` for the
+ * loader to run at that moment. Null for anything that is not a deferred script or fails the checks.
+ */
+export function renderDeferredTagNode(node: TagNode, key: string, nonce?: string): ReactElement | null {
+  if (!isDeferredNode(node)) return null;
+  const n: any = node;
+  const attrs = reactAttrs(n.attrs, SCRIPT_ATTRS);
+  delete attrs.async;
+  delete attrs.defer;
+  const tagData = typeof n.tag === "string" && n.tag ? { "data-dash-tag": n.tag } : {};
+  if (typeof n.src === "string") {
+    if (!isHttps(n.src)) return null;
+    if (n.load === "after_interactive") {
+      return createElement("script", { key, nonce, ...attrs, ...tagData, defer: true, src: n.src.trim() });
+    }
+  } else if (typeof n.inline !== "string" || closesScript(n.inline)) {
+    return null;
+  }
+  const props: Record<string, any> = { key, nonce, ...attrs, ...tagData };
+  if (typeof props.type === "string" && props.type) props["data-dash-type"] = props.type;
+  props.type = "text/plain";
+  props["data-dash-load"] = n.load;
+  if (typeof n.src === "string") return createElement("script", { ...props, "data-dash-src": n.src.trim() });
+  return createElement("script", { ...props, dangerouslySetInnerHTML: { __html: n.inline } });
+}
+
+/** True when the node renders as a held script that needs the loader. */
+export function needsTagsLoader(node: TagNode): boolean {
+  if (!isDeferredNode(node)) return false;
+  const n: any = node;
+  return !(typeof n.src === "string" && n.load === "after_interactive");
+}
+
+/**
+ * Every node of a list as server HTML, in the server's order, deferred scripts included, followed by the
+ * loader when a held script needs it. This is what `DashHeadTags` and `DashBodyTags` render.
+ */
+export function renderTagNodesSSR(nodes: TagNode[], region: TagRegion, nonce?: string, prefix = "dash-tag"): ReactElement[] {
+  const out: ReactElement[] = [];
+  let held = false;
+  (Array.isArray(nodes) ? nodes : []).forEach((node, i) => {
+    const key = `${prefix}-${i}`;
+    const el = isDeferredNode(node) ? renderDeferredTagNode(node, key, nonce) : renderTagNode(node, region, key, nonce);
+    if (!el) return;
+    out.push(el);
+    if (needsTagsLoader(node)) held = true;
+  });
+  if (held) out.push(renderTagsLoader(`${prefix}-loader`, nonce));
   return out;
 }
