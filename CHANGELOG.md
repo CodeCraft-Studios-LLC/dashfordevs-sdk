@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (2026-12-15)
 
 - `dash.admin.sendEmail` sends from **shared** addresses (info@, orders@, support@, the organization's free
   address...). A person's own address answers `403` with code `personal_mailbox_api_disabled` until its owner turns
