@@ -83,6 +83,16 @@ export class StripeCSR {
     this._state = { brand: "unknown", complete: false, error: null, fields: { number: { ...blank }, expiry: { ...blank }, cvc: { ...blank } } };
   }
 
+  /** Options for Stripe(key, options). None for a store's own Stripe keys; Dash Pay adds the connected account. */
+  _stripeOptions(): Record<string, any> | undefined {
+    return undefined;
+  }
+
+  /** Stripe Link in the card number field. Off for a store's own Stripe keys; Dash Pay turns it on. */
+  get linkEnabled(): boolean {
+    return false;
+  }
+
   /** Load Stripe.js (idempotent, browser only). */
   async load(): Promise<void> {
     if (this._stripe) return;
@@ -94,7 +104,8 @@ export class StripeCSR {
       const ready = () => {
         const Stripe = (window as any).Stripe;
         if (!Stripe) return reject(new Error("Stripe.js did not load."));
-        this._stripe = Stripe(this._publishableKey);
+        const options = this._stripeOptions();
+        this._stripe = options ? Stripe(this._publishableKey, options) : Stripe(this._publishableKey);
         resolve();
       };
       if ((window as any).Stripe) return ready();
@@ -127,7 +138,10 @@ export class StripeCSR {
         ...(options.placeholders?.[key] ? { placeholder: options.placeholders[key] } : {}),
         // Never Stripe Link (Stripe's own saved-card wallet button in the number field):
         // the store's checkout is its own, cards are saved in DashForDevs.
-        ...(key === "number" ? { showIcon: options.showIcon ?? true, iconStyle: "solid", disableLink: true } : {}),
+        // Dash Pay (linkEnabled) is the one exception and leaves Link on.
+        ...(key === "number"
+          ? { showIcon: options.showIcon ?? true, iconStyle: "solid", ...(this.linkEnabled ? {} : { disableLink: true }) }
+          : {}),
       });
       field.on("change", (e: any) => {
         this._state.fields[key] = { complete: !!e.complete, empty: !!e.empty, error: e.error?.message ?? null };

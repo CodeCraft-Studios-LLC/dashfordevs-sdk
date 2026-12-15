@@ -136,6 +136,19 @@ export { AuthorizeNetCSR } from "./processors/authorize-net.js";
 export { QuickBooksCSR } from "./processors/quickbooks.js";
 export { StripeCSR } from "./processors/stripe.js";
 export type { StripeBilling, StripeCardState, StripeCardTargets, StripeFieldStyle } from "./processors/stripe.js";
+export { DashPayCSR } from "./processors/dash-pay.js";
+export type {
+  DashPayButtonType,
+  DashPayConfig,
+  DashPayElementsOptions,
+  DashPayExpressBilling,
+  DashPayExpressHandlers,
+  DashPayExpressMethods,
+  DashPayExpressOptions,
+  DashPayExpressToken,
+  DashPayPaymentElementOptions,
+  DashPayPaymentElementState,
+} from "./processors/dash-pay.js";
 export { GooglePayCSR } from "./processors/google-pay.js";
 
 // v2 additions

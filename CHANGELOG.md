@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Dash Pay (processor slug `dash-pay`): payments on the store's own Stripe account through DashForDevs. Stripe.js
+  starts with the store's connected account (`client_config.stripe_account`) and Link is on. New on
+  `dash.payment`: `mountPaymentElement(target, { amount, currency?, appearance?, fonts?, layout?, fields?,
+  wallets? }, onChange?)` (card and Link in one element; `tokenize(billing)` returns its PaymentMethod),
+  `mountExpressCheckout(target, { amount, buttonType?, buttonTheme?, buttonHeight?, layout?, emailRequired?,
+  phoneNumberRequired?, billingAddressRequired? }, { onToken, onReady?, onCancel?, onError? })` (Apple Pay, Google
+  Pay and Link buttons; a throwing `onToken` marks the wallet payment failed), `updateAmount(amount)`, and the
+  getters `isDashPay`, `supportsExpressCheckout`, `linkEnabled`, `expressCheckoutMethods`. `amount` is dollars, as
+  for `charge()`. `mountCard()` and `usesCardElements` cover Dash Pay too. `DashPayCSR` is exported from
+  `dash4devs` and `dash4devs/processors`. Stores on their own Stripe keys are unchanged (Link stays off).
+
 - `dash.paymentMethods.remove(id)` on the customer's only saved card throws `LastPaymentMethodError` (payments
   answers `409 last_payment_method`, "Add another card before removing this one."). It is still a `DashApiError`;
   `isLastPaymentMethodError(err)` and `LAST_PAYMENT_METHOD` are exported.

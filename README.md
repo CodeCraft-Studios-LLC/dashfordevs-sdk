@@ -111,6 +111,40 @@ information. v2 makes the SDK's own traffic safe without any code change:
   Klaviyo) still receive what the store passes them. On health catalogs, only send product names to
   vendors that are covered by a BAA.
 
+## Payments
+
+`dash.payment.load()` reads the store's active processor and loads only its library. Every processor
+ends in a token you pass to `dash.payment.charge({ token, descriptor, amount })`; card details never
+reach your site or DashForDevs.
+
+- **Authorize.net**: your own card inputs, then `tokenize({ cardNumber, expDate, cvv })`.
+- **Stripe** (the store's own keys): `mountCard({ number, expiry, cvc }, { style })` puts three card
+  fields in your layout, then `tokenize(billing)`.
+- **Dash Pay** (`isDashPay`): payments on the store's own Stripe account, run by DashForDevs.
+  `mountCard()` works as for Stripe, or use the options below. `amount` is always the order total in
+  dollars, the same number you charge.
+
+```ts
+await dash.payment.load();
+if (dash.payment.isDashPay) {
+  dash.payment.mountPaymentElement("#pay", { amount: 49.99 }, (s) => setReady(s.complete));
+  // on Pay: const { token, descriptor } = await dash.payment.tokenize({ name, email, zip });
+
+  if (dash.payment.supportsExpressCheckout) {
+    dash.payment.mountExpressCheckout("#express", { amount: 49.99 }, {
+      onReady: (methods) => setShowExpress(!!methods), // { applePay, googlePay, link } or null
+      onToken: async ({ token, descriptor, billing }) => {
+        await dash.payment.charge({ token, descriptor, amount: 49.99 }); // throw to fail the wallet sheet
+      },
+    });
+  }
+  // cart changed: dash.payment.updateAmount(newTotal);
+}
+```
+
+The Payment Element and the express buttons share one set of Stripe fields, so `updateAmount()` moves
+both. Stripe only ever learns amounts, never what was bought.
+
 ## Entry points
 
 | Import | Contents |
@@ -121,7 +155,7 @@ information. v2 makes the SDK's own traffic safe without any code change:
 | `dash4devs/utils` | price, loyalty and bulk-discount helpers; `cdnImageUrl` |
 | `dash4devs/storage` | `storage`, `cookies`, `createStorage`, `StorageManager` |
 | `dash4devs/security` | `consoleWarningScript`, `printConsoleWarning`, `assertServerOnlyKey`, `maskKey` |
-| `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR` |
+| `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `DashPayCSR` |
 | `dash4devs/styles/raw-html.css` | styles for API-rendered HTML |
 
 The package ships compiled ES modules with `"use client"` on the client components, so

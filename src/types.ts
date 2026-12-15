@@ -1137,6 +1137,22 @@ export interface StorefrontPaymentProcessor {
   features?: string[];
   /** Platform-wide Google Pay merchant id (Authorize.net only), served by the backend. */
   google_pay_merchant_id?: string;
+  /** The store's Google Pay switch. */
+  google_pay_enabled?: boolean;
+  /** The store's Apple Pay switch. */
+  apple_pay_enabled?: boolean;
+  /** Dash Pay: Stripe Link is offered in the card fields, Payment Element and express buttons. */
+  link?: boolean;
+  /** Dash Pay: the Apple Pay / Google Pay / Link buttons (mountExpressCheckout) are switched on. */
+  express_checkout?: boolean;
+}
+
+/** client_config for a Dash Pay store (processor slug "dash-pay"). */
+export interface DashPayClientConfig {
+  /** DashForDevs' publishable key. */
+  publishable_key: string;
+  /** The store's connected account, `acct_...`. */
+  stripe_account: string;
 }
 
 export interface PaymentToken {

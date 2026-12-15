@@ -22,6 +22,10 @@
  * when it is just an order/invoice reference, because the API forwards both
  * to Authorize.net. Amounts, quantities, billing and invoice number are
  * unchanged.
+ *
+ * Dash Pay (2026-12-14, slug "dash-pay"): Stripe Connect on the store's own connected account. mountCard() works
+ * as for Stripe (with Link on); mountPaymentElement() and mountExpressCheckout() add the Payment Element and the
+ * Apple Pay / Google Pay / Link buttons. Every path ends in a PaymentMethod id that charge() takes as before.
  */
 
 import type { DashClient } from "../client.js";
@@ -43,6 +47,14 @@ import { AuthorizeNetCSR } from "../processors/authorize-net.js";
 import { QuickBooksCSR } from "../processors/quickbooks.js";
 import { StripeCSR, type StripeBilling, type StripeCardState, type StripeCardTargets, type StripeFieldStyle } from "../processors/stripe.js";
 import { GooglePayCSR } from "../processors/google-pay.js";
+import {
+  DashPayCSR,
+  type DashPayExpressHandlers,
+  type DashPayExpressMethods,
+  type DashPayExpressOptions,
+  type DashPayPaymentElementOptions,
+  type DashPayPaymentElementState,
+} from "../processors/dash-pay.js";
 import { maskLineItems, maskPaymentDescription } from "../core/privacy.js";
 
 type ProcessorInfo = StorefrontPaymentProcessor & Record<string, any>;
@@ -68,7 +80,7 @@ export class PaymentModule {
   client: DashClient;
   _processor: ProcessorInfo | null;
   _clientConfig: Record<string, any> | null;
-  _handler: AuthorizeNetCSR | QuickBooksCSR | StripeCSR | null;
+  _handler: AuthorizeNetCSR | QuickBooksCSR | StripeCSR | DashPayCSR | null;
   _loading: Promise<StorefrontPaymentProcessor> | null;
   _loaded: boolean;
 
@@ -101,6 +113,13 @@ export class PaymentModule {
         this._handler = this._createHandler(this._processor.slug, {
           ...(this._clientConfig || {}),
           environment: this._processor.environment,
+          ...(this._processor.slug === "dash-pay"
+            ? {
+                link: this.linkEnabled,
+                apple_pay_enabled: this._processor.apple_pay_enabled ?? true,
+                google_pay_enabled: this._processor.google_pay_enabled ?? true,
+              }
+            : {}),
         });
         await this._handler.load();
       }
@@ -141,9 +160,29 @@ export class PaymentModule {
     return (this._handler as AuthorizeNetCSR | QuickBooksCSR).tokenize(cardData as CardData) as Promise<PaymentToken>;
   }
 
-  /** Stripe only: true when the card is collected by mountCard() instead of raw inputs. */
+  /** Stripe and Dash Pay: true when the card is collected by mountCard() (or the Payment Element), not raw inputs. */
   get usesCardElements(): boolean {
-    return this._processor?.slug === "stripe";
+    return this._processor?.slug === "stripe" || this._processor?.slug === "dash-pay";
+  }
+
+  /** The store takes payments with Dash Pay. */
+  get isDashPay(): boolean {
+    return this._processor?.slug === "dash-pay";
+  }
+
+  /** Dash Pay with its express buttons switched on: mountExpressCheckout() is available. */
+  get supportsExpressCheckout(): boolean {
+    return this.isDashPay && !!this._processor?.express_checkout;
+  }
+
+  /** Stripe Link is offered (Dash Pay only; a store's own Stripe keys never show it). */
+  get linkEnabled(): boolean {
+    return this.isDashPay && this._processor?.link !== false;
+  }
+
+  /** Which express buttons this browser can show, once mountExpressCheckout() is ready; null before, or when none. */
+  get expressCheckoutMethods(): DashPayExpressMethods | null {
+    return this._handler instanceof DashPayCSR ? this._handler.expressMethods : null;
   }
 
   /**
@@ -157,6 +196,41 @@ export class PaymentModule {
       throw new Error(`mountCard() is for Stripe; this store uses ${this._processor?.slug}. Use tokenize(cardData).`);
     }
     return this._handler.mount(targets, options, onChange);
+  }
+
+  /**
+   * Dash Pay: mount one Payment Element (card and Link) into the site's container. `options.amount` is the order
+   * total in dollars, as for charge(). tokenize(billing) then returns its PaymentMethod. Returns unmount().
+   */
+  mountPaymentElement(
+    target: HTMLElement | string,
+    options: DashPayPaymentElementOptions,
+    onChange?: (state: DashPayPaymentElementState) => void
+  ): () => void {
+    return this._dashPay("mountPaymentElement").mountPaymentElement(target, options, onChange);
+  }
+
+  /**
+   * Dash Pay: mount the Apple Pay / Google Pay / Link buttons. When the customer approves, handlers.onToken gets
+   * { token, descriptor, billing, expressPaymentType }: charge it there and throw if the charge fails. Returns unmount().
+   */
+  mountExpressCheckout(target: HTMLElement | string, options: DashPayExpressOptions, handlers: DashPayExpressHandlers): () => void {
+    const handler = this._dashPay("mountExpressCheckout");
+    if (!this.supportsExpressCheckout) throw new Error("Express checkout is not switched on for this store.");
+    return handler.mountExpressCheckout(target, options, handlers);
+  }
+
+  /** Dash Pay: the order total changed (dollars); the Payment Element and express buttons follow it. */
+  updateAmount(amount: number | string): void {
+    this._dashPay("updateAmount").updateAmount(amount);
+  }
+
+  _dashPay(method: string): DashPayCSR {
+    if (!this._loaded || !this._handler) throw new Error("Call dash.payment.load() first.");
+    if (!(this._handler instanceof DashPayCSR)) {
+      throw new Error(`${method}() is for Dash Pay; this store uses ${this._processor?.slug}.`);
+    }
+    return this._handler;
   }
 
   /** Authorize and capture in one call. */
@@ -258,6 +332,8 @@ export class PaymentModule {
     if (this._processor?.slug === "authorize-net") {
       gateway = "authorizenet";
       gatewayMerchantId = this._clientConfig?.api_login_id;
+    } else if (this._processor?.slug === "dash-pay") {
+      throw new Error("Dash Pay shows Google Pay through dash.payment.mountExpressCheckout().");
     } else {
       throw new Error(
         `Google Pay is not supported for processor "${this._processor?.slug}". ` +
@@ -292,7 +368,7 @@ export class PaymentModule {
     });
   }
 
-  _createHandler(slug: string, config: Record<string, any>): AuthorizeNetCSR | QuickBooksCSR | StripeCSR {
+  _createHandler(slug: string, config: Record<string, any>): AuthorizeNetCSR | QuickBooksCSR | StripeCSR | DashPayCSR {
     switch (slug) {
       case "authorize-net":
         return new AuthorizeNetCSR(config as any);
@@ -300,8 +376,10 @@ export class PaymentModule {
         return new QuickBooksCSR(config);
       case "stripe":
         return new StripeCSR(config as any);
+      case "dash-pay":
+        return new DashPayCSR(config as any);
       default:
-        throw new Error(`Unsupported payment processor: ${slug}. Supported: authorize-net, stripe, quickbooks.`);
+        throw new Error(`Unsupported payment processor: ${slug}. Supported: authorize-net, stripe, dash-pay, quickbooks.`);
     }
   }
 }
