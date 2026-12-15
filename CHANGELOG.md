@@ -25,6 +25,17 @@
   platform's widget). `{ turnstile: false }` skips it when your route already checked. `verifyTurnstile(token,
   { secret, ip })` from `dash4devs/security` does the check alone. `turnstileSecret` is refused in a browser.
   Without it nothing changes.
+- `<AuthProvider>` follows the second sign-in step whenever the server asks for one (an organization with HIPAA on,
+  or a customer who turned two-factor on; the SDK never asks on its own). `login()` answering `mfa_required` sets
+  `mfaRequired` and `pendingEmail`, and `loginWithOTP(email, code)` finishes; `loginWithOTP` answering
+  `password_setup_required` sets `passwordSetupRequired`, and `setPassword(password)` finishes and stores the
+  session. Nothing is stored until the last step (it used to write `"undefined"` tokens and a missing customer).
+- Expired access tokens are refreshed instead of signing the customer out. `dash.auth` calls made with the
+  customer's token (profile, addresses, orders, restock requests, merge cart, set password) refresh once on a 401
+  and try again; calls that meet an expired token together share one refresh. `dash.auth.onTokensChange(fn)`
+  hears the new tokens, and `<AuthProvider>` stores them under the same keys as before, on load and mid-session.
+  A refused refresh (session revoked or expired, or a HIPAA organization's idle limit, which a refresh does not
+  reset) signs the customer out.
 
 ## 0.3.12 (2026-12-08)
 

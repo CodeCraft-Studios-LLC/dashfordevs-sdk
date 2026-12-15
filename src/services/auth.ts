@@ -62,6 +62,9 @@ export class AuthModule {
    */
   _mfaToken: string | null;
   _setupToken: string | null;
+  /** One refresh at a time: calls that meet an expired token together share it. */
+  _refreshing: Promise<AuthRefreshResponse> | null;
+  _tokenListeners: Set<(tokens: { accessToken: string | null; refreshToken: string | null }) => void>;
 
   constructor(client: DashClient) {
     this.client = client;
@@ -70,6 +73,54 @@ export class AuthModule {
     this._refreshToken = null;
     this._mfaToken = null;
     this._setupToken = null;
+    this._refreshing = null;
+    this._tokenListeners = new Set();
+  }
+
+  /**
+   * Hear when the SDK replaced the tokens by itself (an expired access token
+   * refreshed), to store the new ones. Returns the unsubscribe function.
+   * `<AuthProvider>` uses it to keep localStorage current.
+   */
+  onTokensChange(listener: (tokens: { accessToken: string | null; refreshToken: string | null }) => void): () => void {
+    this._tokenListeners.add(listener);
+    return () => {
+      this._tokenListeners.delete(listener);
+    };
+  }
+
+  _emitTokens(): void {
+    const tokens = { accessToken: this._accessToken, refreshToken: this._refreshToken };
+    for (const listener of Array.from(this._tokenListeners)) {
+      try {
+        listener(tokens);
+      } catch {
+        /* a listener must never break auth */
+      }
+    }
+  }
+
+  /**
+   * Run a call made with the customer's access token; if it answers 401 and
+   * a refresh token is held, refresh once and run it again. A refused
+   * refresh (session revoked or expired, or a HIPAA organization's idle
+   * limit) throws the original 401.
+   */
+  async _withRefresh<T>(call: () => Promise<T>): Promise<T> {
+    const sent = this._accessToken;
+    try {
+      return await call();
+    } catch (error: any) {
+      if (!error || error.status !== 401 || !this._refreshToken) throw error;
+      if (this._accessToken === sent) {
+        try {
+          await this.refreshAccessToken();
+        } catch {
+          throw error;
+        }
+      }
+      return call();
+    }
   }
 
   /**
@@ -140,23 +191,36 @@ export class AuthModule {
     this._setupToken = null;
   }
 
-  /** Refresh the access token with the stored refresh token (adopts a rotated refresh token). */
+  /**
+   * Refresh the access token with the stored refresh token (adopts a rotated
+   * refresh token). Concurrent calls share one request. Listeners registered
+   * with `onTokensChange` hear the new tokens.
+   */
   async refreshAccessToken(): Promise<AuthRefreshResponse> {
     if (!this._refreshToken) {
       throw new Error("No refresh token available");
     }
+    if (this._refreshing) return this._refreshing;
 
     const url = `${this.client.baseURL}/api/storefront/auth/refresh`;
-    const response: any = await this.client._fetch(url, {
-      method: "POST",
-      body: JSON.stringify({ refresh_token: this._refreshToken }),
-    });
-
-    this._accessToken = response.access_token;
-    if (response.refresh_token) {
-      this._refreshToken = response.refresh_token;
+    const refreshToken = this._refreshToken;
+    this._refreshing = (async () => {
+      const response: any = await this.client._fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      this._accessToken = response.access_token;
+      if (response.refresh_token) {
+        this._refreshToken = response.refresh_token;
+      }
+      this._emitTokens();
+      return response;
+    })();
+    try {
+      return await this._refreshing;
+    } finally {
+      this._refreshing = null;
     }
-    return response;
   }
 
   /** Alias of refreshAccessToken() (declared by v1's types). */
@@ -292,16 +356,18 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/set-password`;
-    const response: any = await this.client._fetch(
-      url,
-      finishing
-        ? { method: "POST", body: JSON.stringify({ password, setup_token: this._setupToken }) }
-        : {
+    const response: any = finishing
+      ? await this.client._fetch(url, {
+          method: "POST",
+          body: JSON.stringify({ password, setup_token: this._setupToken }),
+        })
+      : await this._withRefresh(() =>
+          this.client._fetch(url, {
             method: "POST",
             headers: { Authorization: `Bearer ${this._accessToken}` },
             body: JSON.stringify({ password }),
-          }
-    );
+          })
+        );
 
     if (finishing) {
       this._setupToken = null;
@@ -350,9 +416,11 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/me`;
-    const response: any = await this.client._fetch(url, {
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    const response: any = await this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
 
     this._customer = response.customer;
     return response;
@@ -365,11 +433,13 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/me`;
-    const response: any = await this.client._fetch(url, {
-      method: "PATCH",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify(data),
-    });
+    const response: any = await this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+        body: JSON.stringify(data),
+      })
+    );
 
     this._customer = response.customer;
     return response;
@@ -416,9 +486,11 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/addresses`;
-    return this.client._fetch(url, {
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   async createAddress(data: AddressInput): Promise<{ address: SavedAddress }> {
@@ -426,11 +498,13 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/addresses`;
-    return this.client._fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify(data || {}),
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+        body: JSON.stringify(data || {}),
+      })
+    );
   }
 
   async updateAddress(addressId: string, data: Partial<AddressInput>): Promise<{ address: SavedAddress }> {
@@ -438,11 +512,13 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/addresses/${addressId}`;
-    return this.client._fetch(url, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify(data || {}),
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+        body: JSON.stringify(data || {}),
+      })
+    );
   }
 
   async deleteAddress(addressId: string): Promise<{ deleted: boolean }> {
@@ -450,10 +526,12 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/addresses/${addressId}`;
-    return this.client._fetch(url, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   async setMainAddress(addressId: string): Promise<{ address: SavedAddress }> {
@@ -472,9 +550,11 @@ export class AuthModule {
 
     const qs = params.toString();
     const url = `${this.client.baseURL}/api/storefront/auth/orders${qs ? `?${qs}` : ""}`;
-    return this.client._fetch(url, {
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   /** One order. */
@@ -484,9 +564,11 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/orders/${orderId}`;
-    return this.client._fetch(url, {
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   /** Ask for a back-in-stock email for a sold-out size (signed-in customers only). */
@@ -495,11 +577,13 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/products/${encodeURIComponent(productSlug)}/notify-restock`;
-    return this.client._fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify({ size_id: sizeId }),
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+        body: JSON.stringify({ size_id: sizeId }),
+      })
+    );
   }
 
   async getRestockRequests(): Promise<{ restock_requests: RestockRequest[] }> {
@@ -507,9 +591,11 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/restock-requests`;
-    return this.client._fetch(url, {
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   async unsubscribeRestock(requestId: string): Promise<{ restock_request: RestockRequest }> {
@@ -517,10 +603,12 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
     const url = `${this.client.baseURL}/api/storefront/auth/restock-requests/${encodeURIComponent(requestId)}/unsubscribe`;
-    return this.client._fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
   }
 
   /** Whether the current IP/session is banned. */
@@ -540,11 +628,13 @@ export class AuthModule {
     }
 
     const url = `${this.client.baseURL}/api/storefront/auth/merge-cart`;
-    return this.client._fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this._accessToken}` },
-      body: JSON.stringify({ cart_id: cartId }),
-    });
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+        body: JSON.stringify({ cart_id: cartId }),
+      })
+    );
   }
 }
 
