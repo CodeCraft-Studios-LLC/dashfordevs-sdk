@@ -108,6 +108,7 @@ export {
   HtmlTemplatesModule,
   SitemapModule,
   ContactModule,
+  NewsletterModule,
 } from "./services/content.js";
 export { AuthModule } from "./services/auth.js";
 export { PaymentModule } from "./services/payment.js";
@@ -129,7 +130,7 @@ export { InsightsModule } from "./services/insights.js";
 export { UploadModule } from "./services/upload.js";
 export { PageGroupsModule, PageGroup, FormsModule, SurveyModule, ContentTypesModule } from "./services/collections.js";
 export { AdminModule } from "./services/admin.js";
-export type { SendEmailInput, SentEmail } from "./services/admin.js";
+export type { SendEmailInput, SentEmail, PageGroupRow, PageItemInput, PageItemRow } from "./services/admin.js";
 
 // Processor classes (advanced usage)
 export { AuthorizeNetCSR } from "./processors/authorize-net.js";
@@ -146,7 +147,7 @@ export type { DashFetchOptions } from "./core/transport.js";
 export { maskLineItems, maskPaymentDescription, templatePath, phiShapes } from "./core/privacy.js";
 export { sanitizePaymentToken } from "./services/checkout.js";
 export type { UploadCheck, UploadResult } from "./services/upload.js";
-export type { ContactSubmitData } from "./services/content.js";
+export type { ContactSubmitData, NewsletterSubscribeData } from "./services/content.js";
 
 // Every v1 type
 export type * from "./types.js";

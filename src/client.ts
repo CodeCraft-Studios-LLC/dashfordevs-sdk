@@ -49,6 +49,7 @@ import {
   HtmlTemplatesModule,
   CoaModule,
   ContactModule,
+  NewsletterModule,
 } from "./services/content.js";
 import { AuthModule } from "./services/auth.js";
 import { PaymentModule } from "./services/payment.js";
@@ -103,6 +104,8 @@ export class DashClient {
   readonly tracking: TrackingModule;
   readonly insights: InsightsModule;
   readonly contact: ContactModule;
+  /** The store's email list: `dash.newsletter.subscribe({ email })`. */
+  readonly newsletter: NewsletterModule;
   readonly upload: UploadModule;
   readonly brands: BrandsModule;
   readonly marketing: MarketingModule;
@@ -210,6 +213,7 @@ export class DashClient {
     this.tracking = new TrackingModule(this);
     this.insights = new InsightsModule(this);
     this.contact = new ContactModule(this);
+    this.newsletter = new NewsletterModule(this);
     this.upload = new UploadModule(this);
     this.brands = new BrandsModule(this);
     this.marketing = new MarketingModule(this);

@@ -159,3 +159,108 @@ describe("paymentMethods.remove", () => {
     expect(calls[1].url).toBe(`${PAPI}/api/customer/payment-methods/a%2Fb/delete/`);
   });
 });
+
+describe("newsletter sign-up", () => {
+  it("POSTs customers/subscribe with production's field names, no Turnstile", async () => {
+    const { fetchMock, calls } = recorder(() => ({ status: 201, body: { success: true, created: true } }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.newsletter.subscribe({
+      email: "a@b.co", firstName: "Ada", source: "footer", sourceUrl: "https://shop.test/", agreedToPrivacy: true,
+      consentText: "I agree", privacyDocument: "/privacy",
+    });
+    expect(r).toEqual({ success: true, created: true });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toBe(`${PAPI}/api/storefront/customers/subscribe`);
+    expect(calls[0].body).toEqual({
+      email: "a@b.co", first_name: "Ada", source: "footer", source_url: "https://shop.test/", agreed_to_privacy: true,
+      consent_text: "I agree", privacy_document: "/privacy",
+    });
+    await d.newsletter.subscribe({ email: "c@d.co" });
+    expect(calls[1].body).toEqual({ email: "c@d.co" });
+  });
+
+  it("refuses an address that is plainly not one, locally", async () => {
+    const { fetchMock, calls } = recorder();
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    await expect(d.newsletter.subscribe({ email: "nope" })).rejects.toThrow(/email/);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("checkout progress", () => {
+  it("saves the shipping step for abandoned-checkout follow-up", async () => {
+    const { fetchMock, calls } = recorder(() => ({ body: { saved: true, customer_updated: ["first_name"] } }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const shipping = { first_name: "Ada", last_name: "L", address: "1 Main St", city: "Austin", state: "TX", zip_code: "78701", country: "US" };
+    const r = await d.checkout.saveProgress({ cartId: "cart_1", email: "a@b.co", shipping });
+    expect(r).toEqual({ saved: true, customer_updated: ["first_name"] });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toBe(`${PAPI}/api/storefront/checkout/progress`);
+    expect(calls[0].body).toEqual({ cart_id: "cart_1", email: "a@b.co", shipping });
+    await expect(d.checkout.saveProgress({ cartId: "", email: "a@b.co", shipping })).rejects.toThrow(/cartId/);
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("page groups with a secret key (dash.admin)", () => {
+  const SK = "sk_test_x";
+  it("lists, creates, reads, updates and deletes groups and items", async () => {
+    const { fetchMock, calls } = recorder(() => ({ body: { ok: true } }));
+    const d = new V2.DashClient({ apiKey: SK, fetch: fetchMock });
+    const A = `${PAPI}/api/storefront/admin/page-groups`;
+    await d.admin.listPageGroups();
+    await d.admin.createPageGroup({ name: "Locations", slug: "locations" });
+    await d.admin.listPageItems("locations");
+    await d.admin.createPageItem("locations", { title: "Miami", slug: "miami", custom_fields: { city: "Miami" } });
+    await d.admin.getPageItem("locations", "miami");
+    await d.admin.updatePageItem("locations", "miami", { custom_fields: { state: "FL" } });
+    await d.admin.deletePageItem("locations", "miami");
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ["GET", A],
+      ["POST", A],
+      ["GET", `${A}/locations/items`],
+      ["POST", `${A}/locations/items`],
+      ["GET", `${A}/locations/items/miami`],
+      ["PATCH", `${A}/locations/items/miami`],
+      ["DELETE", `${A}/locations/items/miami`],
+    ]);
+    expect(calls[1].body).toEqual({ name: "Locations", slug: "locations" });
+    expect(calls[5].body).toEqual({ custom_fields: { state: "FL" } });
+    for (const c of calls) expect(c.headers["x-api-key"]).toBe(SK);
+  });
+
+  it("uploads a named image and gallery images as multipart, without a JSON content type", async () => {
+    const { fetchMock, calls } = recorder(() => ({ status: 201, body: { image: { name: "hero", url: "https://cdn/x.webp" } } }));
+    const d = new V2.DashClient({ apiKey: SK, fetch: fetchMock });
+    const file = new Blob(["x"], { type: "image/png" });
+    await d.admin.uploadPageItemImage("locations", "miami", { name: "hero", file, altText: "Skyline", label: "Hero" });
+    const init = fetchMock.mock.calls[0][1];
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toBe(`${PAPI}/api/storefront/admin/page-groups/locations/items/miami/images`);
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("name")).toBe("hero");
+    expect((init.body as FormData).get("alt_text")).toBe("Skyline");
+    expect((init.body as FormData).get("label")).toBe("Hero");
+    expect((init.body as FormData).get("image")).toBeInstanceOf(Blob);
+    expect(calls[0].headers["content-type"]).toBeUndefined();
+    expect(calls[0].headers["x-api-key"]).toBe(SK);
+
+    await d.admin.addPageItemGallery("locations", "miami", [file, file], { altText: "Street" });
+    const g = fetchMock.mock.calls[1][1].body as FormData;
+    expect(g.getAll("images")).toHaveLength(2);
+    expect(g.get("alt_text")).toBe("Street");
+
+    await d.admin.deletePageItemImage("locations", "miami", "hero");
+    expect([calls[2].method, calls[2].url]).toEqual(["DELETE", `${PAPI}/api/storefront/admin/page-groups/locations/items/miami/images?name=hero`]);
+    await d.admin.listPageItemImages("locations", "miami");
+    await d.admin.listPageItemGallery("locations", "miami");
+    expect(calls[4].url).toBe(`${PAPI}/api/storefront/admin/page-groups/locations/items/miami/gallery`);
+  });
+
+  it("slugs are path-encoded", async () => {
+    const { fetchMock, calls } = recorder(() => ({ body: {} }));
+    const d = new V2.DashClient({ apiKey: SK, fetch: fetchMock });
+    await d.admin.getPageItem("a b", "c/d");
+    expect(calls[0].url).toBe(`${PAPI}/api/storefront/admin/page-groups/a%20b/items/c%2Fd`);
+  });
+});

@@ -10,6 +10,14 @@
 - `dash.paymentMethods.remove(id)` sends `DELETE`, the only method papi's route takes; it sent `POST` and got 405.
 - `Product` declares `main_size` (`ProductMainSize`: `id`, `size_display`, `price`, `discounted_price`, `stock`,
   `image`), the size a product card adds to the cart. Sites no longer need to widen the type themselves.
+- `dash.newsletter.subscribe({ email, firstName, source, sourceUrl, agreedToPrivacy, consentText })`: the store's
+  email list (papi `customers/subscribe`). No Turnstile: that is for contact forms.
+- `dash.checkout.saveProgress({ cartId, email, shipping })`: saves a guest's shipping step after `start()`, for the
+  abandoned-checkout email (papi `checkout/progress`).
+- Page groups with the secret key: `dash.admin.listPageGroups`, `createPageGroup`, `listPageItems`, `getPageItem`,
+  `createPageItem`, `updatePageItem` (merges `custom_fields` and `metadata`), `deletePageItem`,
+  `listPageItemImages`, `uploadPageItemImage`, `deletePageItemImage`, `listPageItemGallery`, `addPageItemGallery`.
+  A `FormData` body passed to `dash._fetch` now goes out with its own multipart content type.
 
 ## 0.3.12 (2026-12-08)
 

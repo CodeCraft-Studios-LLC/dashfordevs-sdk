@@ -192,6 +192,10 @@ async function readBody(response: Response): Promise<{ data: any; parsed: boolea
   }
 }
 
+function hasHeader(h: unknown, name: string): boolean {
+  return Object.keys(headersToObject(h as any)).some((k) => k.toLowerCase() === name);
+}
+
 /** The v1 `_fetch` contract, with timeouts, GET retries and one error type. */
 export async function dashFetch<T = any>(
   client: TransportClient,
@@ -205,6 +209,11 @@ export async function dashFetch<T = any>(
     "Content-Type": "application/json",
     ...headersToObject(rest.headers),
   };
+
+  // A FormData body (admin uploads) sets its own multipart boundary; a JSON type would break it.
+  if (typeof FormData !== "undefined" && rest.body instanceof FormData && !hasHeader(rest.headers, "content-type")) {
+    delete headers["Content-Type"];
+  }
 
   // Include auth token if available (customer-specific features like discounts).
   if (client.auth && client.auth._accessToken && !headers["Authorization"]) {

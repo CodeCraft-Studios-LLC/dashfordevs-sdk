@@ -69,6 +69,37 @@ export class CheckoutModule {
     });
   }
 
+  /**
+   * Save the shipping step of a guest checkout as it is filled in, after
+   * `start()`: the store's abandoned-checkout email can then greet the
+   * customer and resume where they stopped. Fills customer details that are
+   * missing, never overwrites them. 409 `checkout_not_started` before `start()`.
+   */
+  async saveProgress(data: {
+    cartId: string;
+    email: string;
+    shipping: {
+      first_name?: string;
+      last_name?: string;
+      phone?: string;
+      address?: string;
+      address_line2?: string;
+      city?: string;
+      state?: string;
+      zip_code?: string;
+      country?: string;
+    };
+  }): Promise<{ saved: boolean; customer_updated: string[] }> {
+    const { cartId, email, shipping } = data || ({} as any);
+    if (!cartId || !email || !shipping || typeof shipping !== "object") {
+      throw new Error("cartId, email and shipping are required");
+    }
+    return this.client._fetch(`${this.client.baseURL}/api/storefront/checkout/progress`, {
+      method: "POST",
+      body: JSON.stringify({ cart_id: cartId, email, shipping }),
+    });
+  }
+
   /** Countries and states the organization ships to. */
   async getShippingLocations(): Promise<{
     countries: Array<{ id: string; name: string; code: string; states: Array<{ id: string; name: string; code: string }> }>;

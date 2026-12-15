@@ -40,6 +40,38 @@ export interface SentEmail {
   [key: string]: any;
 }
 
+export interface PageGroupRow {
+  id: string;
+  name: string;
+  plural_name: string;
+  slug: string;
+  items: number;
+}
+
+export interface PageItemInput {
+  title: string;
+  excerpt: string;
+  content: string;
+  status: "published" | "draft" | string;
+  display_order: number;
+  seo_title: string;
+  seo_description: string;
+  metadata: Record<string, any>;
+  custom_fields: Record<string, any>;
+}
+
+export interface PageItemRow extends PageItemInput {
+  id: string;
+  page_type: string;
+  slug: string;
+  created_at: string | null;
+}
+
+function fileName(file: Blob, fallback: string): string {
+  const named = (file as { name?: unknown }).name;
+  return typeof named === "string" && named ? named : fallback;
+}
+
 function qs(params: Q, keys: string[]): string {
   const p = new URLSearchParams();
   for (const k of keys) {
@@ -234,6 +266,73 @@ export class AdminModule {
   }
   replyToThread(threadId: string, data: Data) {
     return this._send(`emails/threads/${threadId}/reply`, "POST", data);
+  }
+
+  // ─── Page groups (the site's CMS rows) ──────────────────────────────
+  // Creates are idempotent: an existing slug answers 200 with that row.
+  // updatePageItem merges `metadata` and `custom_fields` into what is there.
+  _pg(group?: string, item?: string, tail = ""): string {
+    let path = "page-groups";
+    if (group !== undefined) path += `/${encodeURIComponent(group)}/items`;
+    if (item !== undefined) path += `/${encodeURIComponent(item)}`;
+    return path + tail;
+  }
+  listPageGroups(): Promise<{ page_groups: PageGroupRow[] }> {
+    return this._get(this._pg());
+  }
+  createPageGroup(data: { name: string; slug?: string; plural_name?: string }): Promise<{ page_group: PageGroupRow }> {
+    return this._send(this._pg(), "POST", data);
+  }
+  listPageItems(group: string): Promise<{ items: PageItemRow[] }> {
+    return this._get(this._pg(group));
+  }
+  getPageItem(group: string, itemSlug: string): Promise<{ item: PageItemRow }> {
+    return this._get(this._pg(group, itemSlug));
+  }
+  createPageItem(group: string, data: PageItemInput & { title: string; slug?: string }): Promise<{ item: PageItemRow }> {
+    return this._send(this._pg(group), "POST", data);
+  }
+  updatePageItem(group: string, itemSlug: string, data: Partial<PageItemInput>): Promise<{ item: PageItemRow }> {
+    return this._send(this._pg(group, itemSlug), "PATCH", data);
+  }
+  deletePageItem(group: string, itemSlug: string): Promise<{ deleted: boolean }> {
+    return this._send(this._pg(group, itemSlug), "DELETE");
+  }
+  listPageItemImages(group: string, itemSlug: string): Promise<{ images: Array<{ name: string; url: string; alt_text: string }> }> {
+    return this._get(this._pg(group, itemSlug, "/images"));
+  }
+  /** Create or replace a named image slot (e.g. "hero") on an item. Images only, stored on the CDN. */
+  uploadPageItemImage(
+    group: string,
+    itemSlug: string,
+    data: { name: string; file: Blob; filename?: string; altText?: string; label?: string }
+  ): Promise<{ image: { name: string; url: string; alt_text: string } }> {
+    if (!data || !data.name || !data.file) throw new Error("uploadPageItemImage: name and file are required");
+    const form = new FormData();
+    form.append("name", data.name);
+    form.append("image", data.file, data.filename || fileName(data.file, data.name));
+    if (data.altText) form.append("alt_text", data.altText);
+    if (data.label) form.append("label", data.label);
+    return this.client._fetch(this._u(this._pg(group, itemSlug, "/images")), { method: "POST", body: form });
+  }
+  deletePageItemImage(group: string, itemSlug: string, name: string): Promise<{ deleted: boolean }> {
+    return this._send(this._pg(group, itemSlug, `/images?name=${encodeURIComponent(name)}`), "DELETE");
+  }
+  listPageItemGallery(group: string, itemSlug: string): Promise<{ gallery: Array<{ id: string; url: string; alt_text: string; order: number }> }> {
+    return this._get(this._pg(group, itemSlug, "/gallery"));
+  }
+  /** Append up to 20 images to an item's gallery (all are checked before any is stored). */
+  addPageItemGallery(
+    group: string,
+    itemSlug: string,
+    files: Blob[],
+    options: { altText?: string } = {}
+  ): Promise<{ gallery: Array<{ id: string; url: string }> }> {
+    if (!Array.isArray(files) || files.length === 0) throw new Error("addPageItemGallery: at least one file is required");
+    const form = new FormData();
+    files.forEach((f, i) => form.append("images", f, fileName(f, `image-${i + 1}`)));
+    if (options.altText) form.append("alt_text", options.altText);
+    return this.client._fetch(this._u(this._pg(group, itemSlug, "/gallery")), { method: "POST", body: form });
   }
 
   // ─── Discount codes ─────────────────────────────────────────────────

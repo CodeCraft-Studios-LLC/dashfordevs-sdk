@@ -341,6 +341,51 @@ export interface ContactSubmitData {
   turnstile_token?: string;
 }
 
+export interface NewsletterSubscribeData {
+  email: string;
+  firstName?: string;
+  /** Where the sign-up came from, e.g. "footer" or "welcome_popup" (default "email_list"). */
+  source?: string;
+  /** The page it was made on. */
+  sourceUrl?: string;
+  /** Kept with the sign-up as the consent record, with the visitor's IP. */
+  agreedToPrivacy?: boolean;
+  consentText?: string;
+  privacyDocument?: string;
+}
+
+/**
+ * `dash.newsletter`: the store's email list. A sign-up makes (or finds) the
+ * customer and marks them as accepting marketing; the store's welcome flow
+ * starts from it. Ten sign-ups an hour per visitor IP. No Turnstile here:
+ * it belongs on contact forms only.
+ */
+export class NewsletterModule {
+  client: DashClient;
+  constructor(client: DashClient) {
+    this.client = client;
+  }
+
+  /** `{ success: true, created }`: `created` is false when the address was already a customer. */
+  async subscribe(data: NewsletterSubscribeData): Promise<{ success: boolean; created: boolean }> {
+    const email = String((data && data.email) || "").trim();
+    if (!email || !email.includes("@") || email.length > 254) {
+      throw new Error("newsletter.subscribe: a valid email is required");
+    }
+    const body: Record<string, unknown> = { email };
+    if (data.firstName) body.first_name = data.firstName;
+    if (data.source) body.source = data.source;
+    if (data.sourceUrl) body.source_url = data.sourceUrl;
+    if (data.agreedToPrivacy !== undefined) body.agreed_to_privacy = data.agreedToPrivacy === true;
+    if (data.consentText) body.consent_text = data.consentText;
+    if (data.privacyDocument) body.privacy_document = data.privacyDocument;
+    return this.client._fetch(`${this.client.baseURL}/api/storefront/customers/subscribe`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+}
+
 export class ContactModule {
   client: DashClient;
   constructor(client: DashClient) {
