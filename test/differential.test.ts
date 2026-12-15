@@ -225,7 +225,7 @@ const SCENARIOS: Scenario[] = [
   { name: "referrals.validate", run: (d) => d.referrals.validate({ secret: "s", subtotal: "10", cart_id: "c" }) },
   { name: "referrals.dashboard", run: (d) => (signedIn(d), d.referrals.dashboard()) },
   { name: "paymentMethods.list", run: (d) => (signedIn(d), d.paymentMethods.list()) },
-  { name: "paymentMethods.remove", run: (d) => (signedIn(d), d.paymentMethods.remove(12)) },
+  // paymentMethods.remove: v1 sent POST to a DELETE-only route (405); v2 sends DELETE (test/docs-fixes.test.ts).
   { name: "paymentMethods.setDefault", run: (d) => (signedIn(d), d.paymentMethods.setDefault("12")) },
   { name: "discountStore.list", run: (d) => d.discountStore.list() },
   { name: "discountStore.redeem", run: (d) => (signedIn(d), d.discountStore.redeem("dsp_1")) },

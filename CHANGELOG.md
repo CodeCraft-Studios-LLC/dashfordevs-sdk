@@ -7,6 +7,7 @@
   overlapping), minus what has started. Times are the calendar's wall-clock time, the form `book()` takes.
   `getAvailability(month)` is unchanged and still answers the times already **booked** (the API's name);
   `getBookedSlots(month)` is the same call under an honest name.
+- `dash.paymentMethods.remove(id)` sends `DELETE`, the only method papi's route takes; it sent `POST` and got 405.
 
 ## 0.3.12 (2026-12-08)
 

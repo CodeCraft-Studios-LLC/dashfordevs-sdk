@@ -144,3 +144,18 @@ describe("calendar: free times (getAvailability answers the BOOKED ones)", () =>
     expect(r.slots[0]).toEqual({ start: "2026-12-01T09:00:00", end: "2026-12-01T10:00:00" });
   });
 });
+
+describe("paymentMethods.remove", () => {
+  it("sends DELETE, the only method papi's route takes (POST was a 405)", async () => {
+    const { fetchMock, calls } = recorder(() => ({ body: { success: true, message: "Payment method removed" } }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    d.auth.setToken("access_1");
+    const r = await d.paymentMethods.remove(12);
+    expect(r.success).toBe(true);
+    expect(calls[0].method).toBe("DELETE");
+    expect(calls[0].url).toBe(`${PAPI}/api/customer/payment-methods/12/delete/`);
+    expect(calls[0].headers.authorization).toBe("Bearer access_1");
+    await d.paymentMethods.remove("a/b");
+    expect(calls[1].url).toBe(`${PAPI}/api/customer/payment-methods/a%2Fb/delete/`);
+  });
+});

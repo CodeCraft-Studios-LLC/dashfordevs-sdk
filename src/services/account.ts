@@ -187,15 +187,18 @@ export class PaymentMethodsModule {
     return this.client._fetch(url, { headers: this._auth() });
   }
 
-  /** Forget a saved card. The server decides whether a subscription blocks it. */
+  /**
+   * Forget a saved card. The server decides whether a subscription blocks it
+   * (409 `card_in_use`). DELETE: v1 sent POST, which papi's route refuses (405).
+   */
   async remove(profileId: number | string): Promise<{ success?: boolean; message?: string }> {
-    const url = `${this.client.baseURL}/api/customer/payment-methods/${profileId}/delete/`;
-    return this.client._fetch(url, { method: "POST", headers: this._auth() });
+    const url = `${this.client.baseURL}/api/customer/payment-methods/${encodeURIComponent(String(profileId))}/delete/`;
+    return this.client._fetch(url, { method: "DELETE", headers: this._auth() });
   }
 
   /** Make one card the default for future charges. */
   async setDefault(profileId: number | string): Promise<{ success?: boolean; message?: string }> {
-    const url = `${this.client.baseURL}/api/customer/payment-methods/${profileId}/set-default/`;
+    const url = `${this.client.baseURL}/api/customer/payment-methods/${encodeURIComponent(String(profileId))}/set-default/`;
     return this.client._fetch(url, { method: "POST", headers: this._auth() });
   }
 }
