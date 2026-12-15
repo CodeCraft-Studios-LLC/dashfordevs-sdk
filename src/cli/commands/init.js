@@ -20,7 +20,7 @@ import { ask, askSecret, confirm } from "../prompt.js";
 import { step, success, warn } from "../ui.js";
 import { buildFiles } from "../templates.js";
 
-const DEFAULT_API = "https://api.dashfordevs.com";
+const DEFAULT_API = "https://papi.dashfordevs.com";
 
 function writeFiles(root, files) {
   for (const { path: rel, content } of files) {

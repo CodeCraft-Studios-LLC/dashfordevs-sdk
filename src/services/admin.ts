@@ -258,6 +258,8 @@ export class AdminModule {
   listMailboxes(): Promise<{ mailboxes: Data[] }> {
     return this.client._fetch(`${this.client.baseURL}/emails/v1/mailboxes`);
   }
+  // The three thread methods below answer 501 `not_implemented`: the emails service has no secret-key
+  // route for the inbox yet (papi marks admin/emails/threads* NOT_BUILT). Their paths are production's.
   listEmailThreads(options: { filter?: string; search?: string } = {}) {
     return this._get(`emails/threads${qs(options, ["filter", "search"])}`);
   }

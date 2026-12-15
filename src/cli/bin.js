@@ -4,7 +4,7 @@
  * Written by Juan Molina.
  *
  * Entry point of the dash4devs command line: scaffolds, builds, deploys, checks status, sizes media,
- * purges the edge cache, rolls back, and handles login, create and setup.
+ * and handles login, create and setup.
  */
 
 /**
@@ -16,8 +16,6 @@
  *   dash4devs deploy          Alias for build + activate
  *   dash4devs status          Show current active deployment
  *   dash4devs media           Size media/ into public/_media for DashImage/DashVideo
- *   dash4devs purge <paths>   Invalidate edge cache for one or more paths
- *   dash4devs rollback <id>   Activate a previous deployment
  *
  * Account + project setup (merged from dash4devs-cli; lazy-loaded so build/deploy/media never load it):
  *   dash4devs create [dir]    Log in, pick an org, get keys, scaffold a project (with options)
@@ -99,8 +97,8 @@ Account + projects (preview):
 
 Environment:
   DASH4DEVS_API_KEY     Secret key (sk_*) for your organization
-  DASH4DEVS_API_URL     Override API URL (default: https://api.dashfordevs.com)
-  DASH4DEVS_TARGET      production | papi (used when no API URL is set)
+  DASH4DEVS_API_URL     A local papi for development (default: https://papi.dashfordevs.com)
+  DASH4DEVS_TARGET      Kept for older setups: production and papi both mean papi
   DASH4DEVS_NO_ANIM     Set to turn off Biscuit's animations
 `);
     process.exit(0);

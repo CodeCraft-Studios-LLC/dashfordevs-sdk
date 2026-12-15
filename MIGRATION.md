@@ -3,8 +3,9 @@
 Two independent moves:
 
 - **A. dash4devs v1 (0.1.x) -> v2 (0.2.x).** Swap the package. No code changes.
-- **B. production (`api.dashfordevs.com`) -> papi (`papi.dashfordevs.com`).** Change one setting.
-  Works on v1 too, without upgrading.
+- **B. the old host (`api.dashfordevs.com`) -> papi (`papi.dashfordevs.com`).** On SDK 0.3.0 and later
+  there is nothing to do: every request goes to papi, and an `api.dashfordevs.com` setting is
+  rewritten to it. Only a store still on v1 (0.1.x) changes one setting (below).
 
 Do them in either order; doing A first gives you timeouts, retries, the privacy defaults and a
 cleaner switch for B.
@@ -52,38 +53,26 @@ Load a product page, add to cart, check out on a test key. `dash.version` should
 
 ---
 
-## B. production -> papi
+## B. the old host -> papi
 
-papi serves the same paths, methods, auth, request and response shapes as production, so only the
-host changes. Before switching a store, confirm on papi (see "Is papi ready for this store?" below).
+The public API is `https://papi.dashfordevs.com`. It serves the paths, methods, auth, request and
+response shapes the old host (`api.dashfordevs.com`) did, so only the host changes.
 
-### Stores on v2
+### Stores on 0.3.0 or later
 
-Pick one:
+Nothing to do. The SDK talks only to papi: no setting, `target`, `DASH4DEVS_TARGET`, or a `baseURL`
+on `api.dashfordevs.com` all mean papi (a `localhost` URL is kept for a local papi). Remove an old
+`NEXT_PUBLIC_DEVDASH_API_URL=https://api.dashfordevs.com` when convenient; it changes nothing.
+`dash.target` reports `"papi"`.
 
-```bash
-# no code change: both server and browser
-DASH4DEVS_TARGET=papi
-NEXT_PUBLIC_DASH4DEVS_TARGET=papi
-```
+### Stores on 0.2.x
 
-```ts
-// or in code
-new DashClient({ apiKey, target: "papi" });
-```
-
-```bash
-# or the variable most stores already pass as baseURL (also works on v1, below)
-NEXT_PUBLIC_DEVDASH_API_URL=https://papi.dashfordevs.com
-```
-
-Rebuild and redeploy (Next.js inlines `NEXT_PUBLIC_*` at build time). `dash.target` reports `"papi"`.
-An explicit `baseURL`/`apiBase` in code wins over the variables: if your `lib/dash.ts` hardcodes
-`baseURL: "https://api.dashfordevs.com"`, change that line instead.
+Upgrade to the current SDK, or set `NEXT_PUBLIC_DEVDASH_API_URL=https://papi.dashfordevs.com` (the
+variable most stores pass as `baseURL`) and rebuild: Next.js inlines `NEXT_PUBLIC_*` at build time.
 
 ### Stores on v1 (no upgrade)
 
-v1 does **not** hardcode the host. Its constructor takes `baseURL` (default
+v1 does **not** hardcode the host. Its constructor takes `baseURL` (its default was the old host,
 `https://api.dashfordevs.com`), and the standard `lib/dash.ts` from `dash4devs init` - used by
 almost every store - passes it from an environment variable:
 
@@ -107,7 +96,7 @@ static assets from the origin (the site still deploys).
 
 ### Rollback
 
-Unset the variable (or set `target: "production"`), rebuild, redeploy.
+None: the old host is retired and every DashForDevs store is served by papi.
 
 ### Is papi ready for this store?
 
@@ -118,9 +107,9 @@ Check, in this order:
    so the store keeps its keys; nothing is rotated.
 2. **Its catalog and content are on papi** (`npm run papi:diff` in this package compares papi's
    answers with production's shapes).
-3. **Customer and checkout routes are switched on.** Until the HIPAA business associate agreement is
-   in place, papi answers cart, account, checkout and payment routes with
-   `503 {"error": "not_available_yet", "available": false}`. Content-only sites can move before
-   that; stores that sell online move after.
+3. **Customer and checkout routes.** papi serves cart, account, checkout and booking routes for every
+   organization that is not HIPAA. For an organization with HIPAA on, only the routes with a HIPAA
+   path answer (customer sign-in with its second step, sessions, profile, addresses); the others
+   answer `503 {"error": "not_available_yet", "available": false}`.
 4. **Images.** papi serves rehosted media from `https://cdn.dashfordevs.com/content/...`. `<DashImage>`
    handles it; `next/image` needs that host in `images.remotePatterns`.

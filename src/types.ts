@@ -435,18 +435,14 @@ export interface DashClientOptions {
   /** Your API key (pk_* for public, sk_* for secret) */
   apiKey: string;
   /**
-   * API base URL. Wins over every other setting. Default: resolved from
-   * `apiBase`, `target`, DASH4DEVS_API_URL / DASH4DEVS_TARGET, else
-   * https://api.dashfordevs.com (production).
+   * API base URL. The SDK talks only to https://papi.dashfordevs.com: a
+   * localhost URL is kept (a local papi), api.dashfordevs.com is rewritten to
+   * papi, and any other host is ignored with a warning.
    */
   baseURL?: string;
   /** Alias of `baseURL`. */
   apiBase?: string;
-  /**
-   * Which DashForDevs API to use when no URL is given:
-   * "production" = https://api.dashfordevs.com (default),
-   * "papi" = https://papi.dashfordevs.com. Same paths and shapes on both.
-   */
+  /** Kept for older code: "production" and "papi" both mean https://papi.dashfordevs.com. */
   target?: "production" | "papi";
   /**
    * The browser console "Stop" warning against self-XSS, printed once per page

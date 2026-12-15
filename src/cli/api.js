@@ -4,7 +4,7 @@
  */
 
 /**
- * Thin fetch wrapper for api.dashfordevs.com.
+ * Thin fetch wrapper for papi.dashfordevs.com.
  *
  * Every request is authenticated with the X-API-Key header. Errors surface as
  * Error("<status>: <message>") so the calling command can decide how to

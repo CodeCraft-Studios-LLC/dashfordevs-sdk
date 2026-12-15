@@ -25,33 +25,21 @@ const { items } = await dash.pageGroup("services").all();
 
 ## Choosing the API host
 
-DashForDevs serves the same public API from two hosts:
+The SDK talks only to `https://papi.dashfordevs.com`, the DashForDevs public API (since 0.3.0). There
+is nothing to choose. Older settings still work and change nothing:
 
-| Target | URL | |
-|---|---|---|
-| `production` | `https://api.dashfordevs.com` | current platform, **default** |
-| `papi` | `https://papi.dashfordevs.com` | rebuilt public API: same paths, methods, auth, request and response shapes |
-
-One setting picks the host. The first of these that is set wins:
-
-1. `baseURL` option (v1's option, any URL, e.g. `http://localhost:8000`)
-2. `apiBase` option (alias of `baseURL`)
-3. `target` option: `"production"` or `"papi"`
-4. `DASH4DEVS_API_URL` / `NEXT_PUBLIC_DASH4DEVS_API_URL` (any URL)
-5. `DASH4DEVS_TARGET` / `NEXT_PUBLIC_DASH4DEVS_TARGET` (`production` or `papi`)
-6. production
+| Setting | What happens |
+|---|---|
+| no setting | papi |
+| `baseURL` / `apiBase` on `api.dashfordevs.com` (old stores' `NEXT_PUBLIC_DEVDASH_API_URL`) | rewritten to papi, path kept |
+| `baseURL` / `apiBase` / `DASH4DEVS_API_URL` on `localhost`, `127.0.0.1` or `*.localhost` | kept, for a papi on your own machine |
+| any other `baseURL` | ignored with a warning; papi |
+| `target: "production"` or `"papi"`, `DASH4DEVS_TARGET` | papi |
 
 ```ts
-new DashClient({ apiKey, target: "papi" });          // in code
-// or, with no code change:  DASH4DEVS_TARGET=papi  and  NEXT_PUBLIC_DASH4DEVS_TARGET=papi
-dash.target;   // "production" | "papi" | "custom"
+dash.target;   // "papi", or "custom" for a local papi
 dash.baseURL;  // the URL in use
 ```
-
-Next.js inlines `NEXT_PUBLIC_*` values at build time, so set the `NEXT_PUBLIC_` variant for code that
-runs in the browser and rebuild after changing it. Stores scaffolded with `dash4devs init` (and most
-existing stores) pass `baseURL: process.env.NEXT_PUBLIC_DEVDASH_API_URL`; setting that variable to
-`https://papi.dashfordevs.com` switches them too, on v1 or v2.
 
 ## Keys: public in the browser, secret on the server
 

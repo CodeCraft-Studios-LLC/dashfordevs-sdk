@@ -36,6 +36,10 @@
   hears the new tokens, and `<AuthProvider>` stores them under the same keys as before, on load and mid-session.
   A refused refresh (session revoked or expired, or a HIPAA organization's idle limit, which a refresh does not
   reset) signs the customer out.
+- Text: the README, MIGRATION.md, the CLI's `--help` and its README, the package description and the option
+  docs name `papi.dashfordevs.com`, the only host the SDK has used since 0.3.0 (the old `api.dashfordevs.com` is
+  retired). `--help` no longer lists `purge` and `rollback`, which are not commands; `dash4devs init` offers papi
+  as the default API URL.
 
 ## 0.3.12 (2026-12-08)
 

@@ -9,7 +9,7 @@ from your secret API key.
 ## How it works
 
 ```
-your laptop          api.dashfordevs.com           DO Spaces CDN
+your laptop          papi.dashfordevs.com          cdn.dashfordevs.com
     │                         │                          │
     │  1. next build          │                          │
     │                         │                          │
@@ -82,7 +82,7 @@ DASH4DEVS_API_KEY=sk_live_your_secret_here
 Optional overrides:
 
 ```
-DASH4DEVS_API_URL=https://api.dashfordevs.com   # default
+DASH4DEVS_API_URL=https://papi.dashfordevs.com   # default
 DASH4DEVS_BUILD_DIR=.next                       # default
 DASH4DEVS_PUBLIC_DIR=public                     # default
 ```
@@ -119,12 +119,12 @@ npx dash4devs build
 
 1. Runs `next build`
 2. Walks `.next/static/` and `public/`, computing SHA-256 of every file
-3. Sends the manifest to `api.dashfordevs.com/v1/cdn/manifest`
+3. Sends the manifest to `papi.dashfordevs.com/api/v1/cdn/manifest`
 4. Server returns the list of files not already on the CDN (plus signed
    upload URLs, one per file)
 5. Uploads missing files in parallel (concurrency 8) directly to DO Spaces
-6. Confirms each upload with `api.dashfordevs.com/v1/cdn/uploaded`
-7. Calls `api.dashfordevs.com/v1/cdn/activate` — atomic pointer flip
+6. Confirms each upload with `papi.dashfordevs.com/api/v1/cdn/uploaded`
+7. Calls `papi.dashfordevs.com/api/v1/cdn/activate` — atomic pointer flip
 8. Writes `NEXT_PUBLIC_ASSET_PREFIX` into `.env.production`
 9. Optimizes media: image WebP/LQIP variants are generated **server-side**;
    videos are transcoded **locally** with ffmpeg and pushed to the CDN, so the
@@ -183,7 +183,7 @@ Output includes:
   │  DASH4DEVS  build · deploy     │
   ╰────────────────────────────────╯
 
-  ◇  Auth · key ····7f3a · https://api.dashfordevs.com
+  ◇  Auth · key ····7f3a · https://papi.dashfordevs.com
   ◇  Building Next.js app
      ✓ Built .next
   ◇  Hashing static files

@@ -15,9 +15,8 @@
  *   const dash = new DashClient({ apiKey: process.env.NEXT_PUBLIC_DEVDASH_PUBLIC_KEY! });
  *   const { products } = await dash.products.list({ limit: 12 });
  *
- * Talks to https://api.dashfordevs.com by default; `target: "papi"` (or
- * DASH4DEVS_TARGET=papi) switches to https://papi.dashfordevs.com, which
- * serves the same API.
+ * Talks to https://papi.dashfordevs.com, the DashForDevs public API. Older
+ * host settings are rewritten to it; a localhost baseURL is kept for a local papi.
  */
 
 import { DashClient } from "./client.js";

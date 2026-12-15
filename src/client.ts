@@ -12,9 +12,9 @@
  * Drop-in compatible with dash4devs 0.1.x: same constructor, properties,
  * modules, methods and return shapes. What is new is opt-in or invisible:
  *
- *   - choose the API host with `target: "papi"` / `apiBase` / `baseURL` or the
- *     DASH4DEVS_TARGET / DASH4DEVS_API_URL environment variables (default:
- *     production, https://api.dashfordevs.com - nothing changes on upgrade);
+ *   - every request goes to papi (https://papi.dashfordevs.com); older host
+ *     settings (`target`, an api.dashfordevs.com `baseURL`) are rewritten to it,
+ *     and a localhost `baseURL` is kept for a local papi;
  *   - timeouts on every request and retries for GETs;
  *   - one error type (DashApiError) for HTTP, network, timeout and non-JSON;
  *   - PHI hygiene: processors never receive product names, analytics sends
