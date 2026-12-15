@@ -13,7 +13,8 @@
  *   - headers: X-API-Key, Content-Type: application/json, caller headers on top;
  *     the customer's Bearer token when signed in and the caller set none;
  *     X-Session-Id / X-Visitor-Id in the browser.
- *   - caching: `cache: "no-store"` outside production builds; in production,
+ *   - caching: `cache: "no-store"` outside production builds (unless the caller
+ *     passed `next`, e.g. Tag Manager's `dash-tags` cache); in production,
  *     anonymous server-side GETs go to Next's Data Cache with
  *     `next: { revalidate: DASH4DEVS_REVALIDATE || 60, tags: ["dash4devs"] }`.
  *   - errors: Error with `.status` and `.details`, message from
@@ -241,7 +242,9 @@ export async function dashFetch<T = any>(
   const method = (rest.method || "GET").toUpperCase();
   const isServerSide = typeof window === "undefined";
   if (!isProd) {
-    fetchOptions.cache = "no-store";
+    // A caller that chose Next's Data Cache (`next: {...}`) keeps it: Next warns when a fetch
+    // carries both `cache: "no-store"` and `revalidate`.
+    if (rest.next === undefined) fetchOptions.cache = "no-store";
   } else if (
     isServerSide &&
     method === "GET" &&

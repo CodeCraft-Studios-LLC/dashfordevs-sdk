@@ -57,6 +57,11 @@
       "import": "./dist/media/index.js",
       "default": "./dist/media/index.js"
     },
+    "./next": {
+      "types": "./dist/next/index.d.ts",
+      "import": "./dist/next/index.js",
+      "default": "./dist/next/index.js"
+    },
     "./styles/*": "./dist/styles/*",
     "./package.json": "./package.json"
   },
@@ -96,11 +101,15 @@
   },
   "peerDependencies": {
     "amazon-chime-sdk-js": ">=3.0.0",
+    "next": ">=14.0.0",
     "posthog-js": ">=1.0.0",
     "react": ">=17.0.0"
   },
   "peerDependenciesMeta": {
     "amazon-chime-sdk-js": {
+      "optional": true
+    },
+    "next": {
       "optional": true
     },
     "posthog-js": {

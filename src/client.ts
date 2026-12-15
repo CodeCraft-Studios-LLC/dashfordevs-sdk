@@ -71,6 +71,7 @@ import { TrackingModule } from "./services/tracking.js";
 import { InsightsModule } from "./services/insights.js";
 import { UploadModule } from "./services/upload.js";
 import { AdminModule } from "./services/admin.js";
+import { TagManagerModule } from "./services/tagmanager.js";
 import { PageGroupsModule, PageGroup, FormsModule, SurveyModule, ContentTypesModule } from "./services/collections.js";
 
 export class DashClient {
@@ -136,6 +137,11 @@ export class DashClient {
   readonly contentTypes: ContentTypesModule;
   /** Admin CRUD. Present only with a secret (sk_) key, server-side. */
   readonly admin?: AdminModule;
+  /**
+   * Tag Manager: `tags.load()` reads the published head/body tags (public key is enough);
+   * containers, tags, publish and versions need the secret key. Next.js components: `dash4devs/next`.
+   */
+  readonly tagmanager: TagManagerModule;
 
   constructor(options: DashClientOptions) {
     const opts: DashClientOptions = options || ({} as DashClientOptions);
@@ -244,6 +250,7 @@ export class DashClient {
     this.survey = new SurveyModule(this);
     this.pageGroups = new PageGroupsModule(this);
     this.pageGroup = (slug: string) => this.pageGroups.group(slug);
+    this.tagmanager = new TagManagerModule(this);
 
     if (apiKey.startsWith("sk_")) {
       this.admin = new AdminModule(this);

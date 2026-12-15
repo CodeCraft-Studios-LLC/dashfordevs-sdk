@@ -14,6 +14,7 @@ export default defineConfig({
     alias: {
       "next/server": stub("next-server.ts"),
       "next/cache": stub("next-cache.ts"),
+      "next/script": stub("next-script.ts"),
       "posthog-js": stub("posthog-js.ts"),
     },
   },

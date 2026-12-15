@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Tag Manager (tagmanager.dashfordevs.com). `dash.tagmanager.tags.load({ scope, container, host, env })` reads the
+  site's published tags with the public key (papi `tags/published`): `{ version, container, hipaa, head, bodyStart,
+  bodyEnd, verification, consent, csp }`. With the secret key: `vendors.list()`, `containers.list/get/create/update/
+  delete`, `tags.list/get/create/update/delete`, `publish({ container, notes })`, `versions.list({ container })`,
+  `versions.rollback({ container, number })` (papi `admin/tags/...`). The server's `code` (`coming_soon`,
+  `parse_error`, `step_up_required`) is the `DashApiError`'s `code`; `COMING_SOON` and `isComingSoonError(err)` are
+  exported, and so are the types (`TagNode`, `TagPayload`, `TagContainer`, `Tag`, `TagVersion`, `TagVendor`...).
+- New entry `dash4devs/next` (`next` is an optional peer dependency): `<DashHeadTags>` and `<DashBodyTags>` (async
+  Server Components; Next's Data Cache under `dash-tags`, 5 minutes; render nothing when the load fails),
+  `DashTagScripts` (after-interactive and lazy scripts through `next/script`), `dashVerification(dash)` for
+  `generateMetadata`, `dashTagsCsp(dash)` (origins and inline hashes per CSP directive) and
+  `dashTagsRevalidate(secret)` (the signed route publish calls; 300-second window; `revalidateTag("dash-tags")`).
+  Only the contract's elements render: meta, link, https script, inline script, style, and `<noscript>` `<img>`
+  pixels in the body.
+- `dash._fetch(url, { next })` outside production builds no longer adds `cache: "no-store"` next to the caller's own
+  `next` options (Next warns when a fetch has both).
+
 - Dash Pay (processor slug `dash-pay`): payments on the store's own Stripe account through DashForDevs. Stripe.js
   starts with the store's connected account (`client_config.stripe_account`) and Link is on. New on
   `dash.payment`: `mountPaymentElement(target, { amount, currency?, appearance?, fonts?, layout?, fields?,

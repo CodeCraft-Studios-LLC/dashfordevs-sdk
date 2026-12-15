@@ -130,6 +130,30 @@ export { UploadModule } from "./services/upload.js";
 export { PageGroupsModule, PageGroup, FormsModule, SurveyModule, ContentTypesModule } from "./services/collections.js";
 export { AdminModule } from "./services/admin.js";
 export type { SendEmailInput, SentEmail, PageGroupRow, PageItemInput, PageItemRow } from "./services/admin.js";
+export { TagManagerModule, COMING_SOON, isComingSoonError } from "./services/tagmanager.js";
+export type {
+  Tag,
+  TagAttrs,
+  TagCategory,
+  TagContainer,
+  TagContainerInput,
+  TagEnv,
+  TagInput,
+  TagKind,
+  TagLoad,
+  TagLoadFetchOptions,
+  TagLoadOptions,
+  TagNode,
+  TagNodeMeta,
+  TagPayload,
+  TagPlacement,
+  TagPublishResult,
+  TagScope,
+  TagsCspSources,
+  TagVendor,
+  TagVendorField,
+  TagVersion,
+} from "./services/tagmanager.js";
 
 // Processor classes (advanced usage)
 export { AuthorizeNetCSR } from "./processors/authorize-net.js";

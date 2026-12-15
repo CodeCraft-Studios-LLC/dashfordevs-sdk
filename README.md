@@ -157,6 +157,7 @@ both. Stripe only ever learns amounts, never what was bought.
 | `dash4devs/security` | `consoleWarningScript`, `printConsoleWarning`, `assertServerOnlyKey`, `maskKey` |
 | `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `DashPayCSR` |
 | `dash4devs/styles/raw-html.css` | styles for API-rendered HTML |
+| `dash4devs/next` | Tag Manager for Next.js App Router: `DashHeadTags`, `DashBodyTags`, `DashTagScripts`, `dashVerification`, `dashTagsCsp`, `dashTagsRevalidate`, `loadDashTags` (needs `next`) |
 
 The package ships compiled ES modules with `"use client"` on the client components, so
 `transpilePackages: ["dash4devs"]` is no longer required (keeping it is harmless). Everything is
@@ -176,6 +177,91 @@ images: { remotePatterns: [
   { protocol: "https", hostname: "dashfordevs.nyc3.cdn.digitaloceanspaces.com" },
 ] }
 ```
+
+## Tag Manager
+
+An organization adds its head tags (Google Analytics 4, Meta Pixel, site verification, its own
+snippets) in [tagmanager.dashfordevs.com](https://tagmanager.dashfordevs.com) and publishes them. The
+site renders the published tags on the server, from `dash4devs/next` (`next` is an optional peer
+dependency; nothing else in the SDK imports it). Tag Manager is opening gradually: until it is open
+to every organization, its secret-key calls answer `403` with `code: "coming_soon"`
+(`isComingSoonError(err)`); the public read (`tags.load()`) always answers.
+
+```tsx
+// app/layout.tsx
+import { DashClient } from "dash4devs";
+import { DashHeadTags, DashBodyTags, dashVerification } from "dash4devs/next";
+
+const dash = new DashClient({ apiKey: process.env.NEXT_PUBLIC_DEVDASH_PUBLIC_KEY! });
+
+export async function generateMetadata() {
+  return { verification: await dashVerification(dash) };   // Google, Yandex, other: { name: content }
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head><DashHeadTags dash={dash} verification={false} /></head>
+      <body>
+        <DashBodyTags dash={dash} placement="start" />
+        {children}
+        <DashBodyTags dash={dash} placement="end" />
+      </body>
+    </html>
+  );
+}
+```
+
+- **What renders.** Tags are parsed when they are saved, so a site only ever renders `<meta>`,
+  `<link>`, `<script src="https://...">`, inline `<script>`, `<style>` and, in the body, `<noscript>`
+  with `<img>` pixels. Anything else is dropped. Scripts published as "after interactive" or "lazy"
+  load through `next/script` (`DashTagScripts`, rendered for you), so they never block the first paint.
+- **Never breaks the page.** Every load goes through Next's Data Cache (`tags: ["dash-tags"]`, 5
+  minutes). If it fails, the components render nothing and log one warning.
+- **Scope.** Layouts do not know the path, so pass `scope="authenticated"` to the components in your
+  account route group (default `public`). `container` and `host` pick a container when an organization
+  has more than one. In a HIPAA organization only verification metas and attested first-party code
+  are ever served.
+- **Verification.** Either let `<DashHeadTags>` render the verification metas, or use
+  `dashVerification(dash)` in `generateMetadata` and pass `verification={false}` (not both).
+- **Nonce.** `<DashHeadTags nonce={nonce}>` stamps every script and style. Static sites use hashes:
+  `dashTagsCsp(dash)` answers `{ "script-src", "style-src", "connect-src", "img-src", "frame-src" }`
+  (origins plus `'sha256-...'` hashes) to merge into the site's policy.
+- **Publish refreshes the site.** Set the container's revalidate URL to a route of your site and keep
+  its secret (shown once in Tag Manager) in an environment variable:
+
+  ```ts
+  // app/api/dash-tags/route.ts
+  import { dashTagsRevalidate } from "dash4devs/next";
+  export const POST = dashTagsRevalidate(process.env.DASH_TAGS_SECRET);
+  ```
+
+  It checks `X-Dash-Timestamp` and `X-Dash-Signature` (HMAC-SHA256 of `timestamp.body`, 5-minute
+  window) and calls `revalidateTag("dash-tags")`.
+- **Tags and `dash.tracking`.** Tag Manager loads vendor snippets; `dash.tracking` sends events. When
+  Meta Pixel is a published tag, `dash.tracking.fbqPurchase(...)` and the other `fbq*` helpers call the
+  `fbq` it loaded (they do nothing when no pixel is on the page). PostHog and ThoughtMetric set up in
+  the dashboard's analytics integrations are loaded by `dash.tracking.init()`: do not also publish them
+  as tags, or they load twice.
+
+Plain data, anywhere (public key): `await dash.tagmanager.tags.load({ scope, container, host, env })`
+answers `{ version, container, hipaa, head, bodyStart, bodyEnd, verification, consent, csp }`.
+
+With the secret key, server-side, the same calls the Tag Manager app makes:
+
+```ts
+const tm = dash.tagmanager;
+await tm.vendors.list();                                    // { vendors }
+await tm.containers.list();                                 // { containers }; get(id), create({ name, domains }), update(id, patch), delete(id)
+await tm.tags.create({ container, name: "GA4", kind: "template", vendor: "ga4", params: { measurement_id: "G-XXXX" }, placement: "head" });
+await tm.tags.list({ container });                          // get({ container, id }), update({ container, id }, patch), delete({ container, id })
+await tm.publish({ container, notes: "GA4" });              // { version, csp, warnings, revalidate }
+await tm.versions.list({ container });
+await tm.versions.rollback({ container, number: 2 });       // publishes a new version with version 2's tags
+```
+
+Errors are `DashApiError` with the server's code: `coming_soon`, `parse_error` (`err.details.errors`
+lists each line), `step_up_required` (publishing for a HIPAA organization needs the Tag Manager app).
 
 ## CLI
 
