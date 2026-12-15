@@ -1,0 +1,146 @@
+/*
+ * Copyright (c) 2026 CodeCraft Studios LLC. All rights reserved.
+ * Written by Juan Molina.
+ */
+
+/**
+ * Fixes found while writing the developer docs (2026-12-14): free booking
+ * times, saved-card removal, the site's own Turnstile check, newsletter
+ * sign-up, checkout progress and page-group writes with a secret key.
+ */
+import { beforeAll, describe, expect, it } from "vitest";
+import { PAPI, loadV2, recorder } from "./helpers";
+
+let V2: any;
+beforeAll(async () => {
+  V2 = await loadV2();
+});
+
+// A calendar open Monday to Friday 09:00-12:00 (Saturday 10:00-11:00), in Chicago.
+const SETTINGS = {
+  settings: {
+    allow_overlapping: false,
+    timezone: "America/Chicago",
+    business_hours: {
+      monday: { enabled: true, open: "09:00", close: "12:00" },
+      tuesday: { enabled: true, open: "09:00", close: "12:00" },
+      wednesday: { enabled: true, open: "09:00", close: "12:00" },
+      thursday: { enabled: true, open: "09:00", close: "12:00" },
+      friday: { enabled: true, open: "09:00", close: "12:00" },
+      saturday: { enabled: true, open: "10:00", close: "11:00" },
+      sunday: { enabled: false, open: "09:00", close: "17:00" },
+    },
+  },
+};
+
+function calendarResponder(over: { booked?: any[]; daysOff?: any[]; settings?: any } = {}) {
+  return (url: string) => {
+    if (url.includes("/calendar/settings")) return { body: over.settings ?? SETTINGS };
+    if (url.includes("/calendar/days-off")) return { body: { days_off: over.daysOff ?? [] } };
+    if (url.includes("/calendar/availability")) return { body: { slots: over.booked ?? [], timezone: "America/Chicago" } };
+    return { body: {} };
+  };
+}
+
+// 2026-12-01 is a Tuesday. "now" is pinned to before the range so nothing is in the past.
+const BEFORE = new Date("2026-11-01T00:00:00Z");
+
+describe("calendar: free times (getAvailability answers the BOOKED ones)", () => {
+  it("getAvailability still returns the booked slots, as every live site expects", async () => {
+    const booked = [{ start: "2026-12-01T10:00:00", end: "2026-12-01T11:00:00", all_day: false }];
+    const { fetchMock, calls } = recorder(calendarResponder({ booked }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getAvailability("2026-12");
+    expect(r.slots).toEqual(booked);
+    expect(calls[0].url).toBe(`${PAPI}/api/storefront/calendar/availability?month=2026-12`);
+    expect(await d.calendar.getBookedSlots("2026-12")).toEqual(r);
+  });
+
+  it("getFreeSlots: business hours minus bookings, in the calendar's own time", async () => {
+    const booked = [{ start: "2026-12-01T10:00:00", end: "2026-12-01T11:00:00", all_day: false }];
+    const { fetchMock } = recorder(calendarResponder({ booked }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getFreeSlots({ date: "2026-12-01", duration: 60, now: BEFORE });
+    expect(r.timezone).toBe("America/Chicago");
+    expect(r.slots).toEqual([
+      { start: "2026-12-01T09:00:00", end: "2026-12-01T10:00:00" },
+      { start: "2026-12-01T11:00:00", end: "2026-12-01T12:00:00" },
+    ]);
+  });
+
+  it("a step shorter than the meeting, a closed day, a day off and an all-day booking", async () => {
+    const booked = [
+      { start: "2026-12-02T09:30:00", end: "2026-12-02T10:00:00", all_day: false },
+      { start: "2026-12-03T00:00:00", end: null, all_day: true },
+    ];
+    const daysOff = [{ id: "d1", title: "Holiday", start_date: "2026-12-04", end_date: "2026-12-04", recurring_yearly: false }];
+    const { fetchMock } = recorder(calendarResponder({ booked, daysOff }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getFreeSlots({ from: "2026-12-02", to: "2026-12-06", duration: 30, step: 30, now: BEFORE });
+    const starts = r.slots.map((s: any) => s.start);
+    // Wednesday: 09:30 is taken.
+    expect(starts.filter((s: string) => s.startsWith("2026-12-02"))).toEqual([
+      "2026-12-02T09:00:00", "2026-12-02T10:00:00", "2026-12-02T10:30:00", "2026-12-02T11:00:00", "2026-12-02T11:30:00",
+    ]);
+    // Thursday all-day booking, Friday day off, Sunday closed.
+    expect(starts.some((s: string) => s.startsWith("2026-12-03"))).toBe(false);
+    expect(starts.some((s: string) => s.startsWith("2026-12-04"))).toBe(false);
+    expect(starts.some((s: string) => s.startsWith("2026-12-06"))).toBe(false);
+    // Saturday 10:00-11:00.
+    expect(starts.filter((s: string) => s.startsWith("2026-12-05"))).toEqual(["2026-12-05T10:00:00", "2026-12-05T10:30:00"]);
+  });
+
+  it("a yearly day off that wraps the new year, and a booking with no end", async () => {
+    const daysOff = [{ id: "d1", title: "Holidays", start_date: "2020-12-31", end_date: "2021-01-01", recurring_yearly: true }];
+    const booked = [{ start: "2026-12-30T09:00:00", end: null, all_day: false }];
+    const { fetchMock, calls } = recorder(calendarResponder({ booked, daysOff }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getFreeSlots({ from: "2026-12-30", to: "2027-01-01", duration: 60, now: BEFORE });
+    expect(r.slots.map((s: any) => s.start)).toEqual(["2026-12-30T10:00:00", "2026-12-30T11:00:00"]);
+    // Both months were asked for their bookings.
+    const months = calls.filter((c) => c.url.includes("/availability")).map((c) => c.url.split("month=")[1]);
+    expect(months).toEqual(["2026-12", "2027-01"]);
+  });
+
+  it("allow_overlapping keeps booked times; times already past (plus notice) are dropped", async () => {
+    const booked = [{ start: "2026-12-01T10:00:00", end: "2026-12-01T11:00:00", all_day: false }];
+    const settings = { settings: { ...SETTINGS.settings, allow_overlapping: true } };
+    const { fetchMock } = recorder(calendarResponder({ booked, settings }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    // 09:40 in Chicago (UTC-6) is 15:40 UTC; with 30 minutes' notice the first start is 10:10 -> 11:00.
+    const now = new Date("2026-12-01T15:40:00Z");
+    const r = await d.calendar.getFreeSlots({ date: "2026-12-01", duration: 60, minNotice: 30, now });
+    expect(r.slots.map((s: any) => s.start)).toEqual(["2026-12-01T11:00:00"]);
+    const all = await d.calendar.getFreeSlots({ date: "2026-12-01", duration: 60, now: BEFORE });
+    expect(all.slots.map((s: any) => s.start)).toEqual(["2026-12-01T09:00:00", "2026-12-01T10:00:00", "2026-12-01T11:00:00"]);
+  });
+
+  it("no business hours set: Monday to Friday, 09:00-17:00", async () => {
+    const { fetchMock } = recorder(calendarResponder({ settings: { settings: { allow_overlapping: false, business_hours: {} } } }));
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getFreeSlots({ from: "2026-12-05", to: "2026-12-07", duration: 240, now: BEFORE });
+    expect(r.slots).toEqual([
+      { start: "2026-12-07T09:00:00", end: "2026-12-07T13:00:00" },
+      { start: "2026-12-07T13:00:00", end: "2026-12-07T17:00:00" },
+    ]);
+  });
+
+  it("refuses a bad range before asking the API", async () => {
+    const { fetchMock, calls } = recorder(calendarResponder());
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    await expect(d.calendar.getFreeSlots({})).rejects.toThrow(/month, date or from/);
+    await expect(d.calendar.getFreeSlots({ month: "december" })).rejects.toThrow(/YYYY-MM/);
+    await expect(d.calendar.getFreeSlots({ from: "2026-12-01", to: "2027-03-01" })).rejects.toThrow(/62 days/);
+    await expect(d.calendar.getFreeSlots({ date: "2026-12-01", duration: 0 })).rejects.toThrow(/duration/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a whole month", async () => {
+    const { fetchMock } = recorder(calendarResponder());
+    const d = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const r = await d.calendar.getFreeSlots({ month: "2026-12", duration: 60, now: BEFORE });
+    // 23 weekdays x 3 + 4 Saturdays x 1
+    expect(r.slots).toHaveLength(23 * 3 + 4);
+    expect(r.slots[0]).toEqual({ start: "2026-12-01T09:00:00", end: "2026-12-01T10:00:00" });
+  });
+});

@@ -21,6 +21,44 @@ import type {
   SubscriptionListResponse,
   SubscriptionResponse,
 } from "../types.js";
+import {
+  type BookedSlot,
+  type FreeSlot,
+  computeFreeSlots,
+  datesBetween,
+  isDate,
+  isMonth,
+  lastOfMonth,
+  monthsOf,
+  wallNow,
+} from "./calendar-slots.js";
+
+export type { BookedSlot, FreeSlot } from "./calendar-slots.js";
+
+export interface FreeSlotsOptions {
+  /** A whole month, "YYYY-MM". */
+  month?: string;
+  /** One day, "YYYY-MM-DD". */
+  date?: string;
+  /** A range of days, "YYYY-MM-DD" to "YYYY-MM-DD" inclusive (at most 62 days). */
+  from?: string;
+  to?: string;
+  /** Minutes per booking. Default 60. */
+  duration?: number;
+  /** Minutes between one start and the next. Default: the duration. */
+  step?: number;
+  /** Minutes of notice: nothing starts sooner than this from now. Default 0. */
+  minNotice?: number;
+  /** "Now", for times already past. Default: the current time. */
+  now?: Date;
+}
+
+export interface FreeSlotsResponse {
+  /** The calendar's IANA time zone; every time in `slots` is wall-clock time there. */
+  timezone: string;
+  duration: number;
+  slots: FreeSlot[];
+}
 
 function bearer(client: DashClient): { Authorization: string } {
   const token = client.auth._accessToken;
@@ -339,7 +377,7 @@ export class CalendarModule {
   }
 
   /** Business hours and overlap policy. */
-  async getSettings(): Promise<{ settings: { allow_overlapping: boolean; business_hours: Record<string, any> } }> {
+  async getSettings(): Promise<{ settings: { allow_overlapping: boolean; business_hours: Record<string, any>; timezone?: string } }> {
     return this.client._fetch(`${this.client.baseURL}/api/storefront/calendar/settings`);
   }
 
@@ -350,11 +388,86 @@ export class CalendarModule {
     return this.client._fetch(`${this.client.baseURL}/api/storefront/calendar/days-off`);
   }
 
-  /** Booked slots for a month (YYYY-MM). */
-  async getAvailability(month: string): Promise<{ slots: Array<{ start: string; end: string; all_day: boolean }>; timezone?: string }> {
+  /**
+   * The times already BOOKED in a month (YYYY-MM), despite the name, plus the
+   * calendar's time zone. The name and answer are the API's
+   * (`calendar/availability`) and sites subtract these from their hours, so
+   * they stay. For the times a customer can book, use `getFreeSlots()`.
+   */
+  async getAvailability(month: string): Promise<{ slots: Array<{ start: string; end: string | null; all_day: boolean }>; timezone?: string }> {
     return this.client._fetch(
       `${this.client.baseURL}/api/storefront/calendar/availability?month=${encodeURIComponent(month)}`
     );
+  }
+
+  /** The times already booked in a month (YYYY-MM). Same call as `getAvailability()`, named for what it answers. */
+  async getBookedSlots(month: string): Promise<{ slots: Array<{ start: string; end: string | null; all_day: boolean }>; timezone?: string }> {
+    return this.getAvailability(month);
+  }
+
+  /**
+   * The times a customer can book: business hours, minus days off, minus
+   * what is already booked (unless the calendar allows overlapping), minus
+   * what has already started. Times are the calendar's wall-clock time, the
+   * form `book()` takes:
+   *
+   *   const { slots } = await dash.calendar.getFreeSlots({ date: "2026-12-01", duration: 30, step: 30 });
+   *   await dash.calendar.book({ start: slots[0].start, end: slots[0].end, customer_name, customer_email });
+   *
+   * With no business hours set, Monday to Friday 09:00-17:00 is assumed.
+   * Someone else can still book the same time first: `book()` answers 409 then.
+   */
+  async getFreeSlots(options: FreeSlotsOptions = {}): Promise<FreeSlotsResponse> {
+    const duration = options.duration ?? 60;
+    const step = options.step ?? duration;
+    if (!Number.isFinite(duration) || duration <= 0 || duration > 24 * 60) {
+      throw new Error("getFreeSlots: duration must be between 1 and 1440 minutes");
+    }
+    if (!Number.isFinite(step) || step <= 0) throw new Error("getFreeSlots: step must be a positive number of minutes");
+
+    let from: string;
+    let to: string;
+    if (options.month !== undefined) {
+      if (!isMonth(options.month)) throw new Error("getFreeSlots: month must be YYYY-MM");
+      from = `${options.month}-01`;
+      to = lastOfMonth(options.month);
+    } else if (options.date !== undefined) {
+      if (!isDate(options.date)) throw new Error("getFreeSlots: date must be YYYY-MM-DD");
+      from = to = options.date;
+    } else if (options.from !== undefined) {
+      from = options.from;
+      to = options.to ?? options.from;
+      if (!isDate(from) || !isDate(to) || to < from) throw new Error("getFreeSlots: from and to must be YYYY-MM-DD, from first");
+    } else {
+      throw new Error("getFreeSlots: pass a month, date or from/to");
+    }
+    const dates = datesBetween(from, to);
+    if (dates.length > 62) throw new Error("getFreeSlots: at most 62 days at a time");
+
+    const [settingsRes, daysOffRes, ...booked] = await Promise.all([
+      this.getSettings(),
+      this.getDaysOff(),
+      ...monthsOf(dates).map((m) => this.getAvailability(m)),
+    ]);
+    const settings: Record<string, any> = (settingsRes && settingsRes.settings) || {};
+    const timezone = booked.find((b) => b && b.timezone)?.timezone || settings.timezone || "UTC";
+    const slots: BookedSlot[] = booked.flatMap((b) => (b && Array.isArray(b.slots) ? b.slots : []));
+    const earliest = wallNow(options.now ?? new Date(), timezone) + Math.max(0, options.minNotice ?? 0) * 60_000;
+
+    return {
+      timezone,
+      duration,
+      slots: computeFreeSlots({
+        dates,
+        businessHours: settings.business_hours,
+        daysOff: (daysOffRes && daysOffRes.days_off) || [],
+        booked: slots,
+        allowOverlapping: !!settings.allow_overlapping,
+        duration,
+        step,
+        earliest,
+      }),
+    };
   }
 
   /** Create a booking. The customer's details travel in the POST body only. */

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Calendar: `dash.calendar.getFreeSlots({ date | month | from/to, duration, step, minNotice })` answers the times
+  a customer can book: business hours, minus days off, minus what is booked (unless the calendar allows
+  overlapping), minus what has started. Times are the calendar's wall-clock time, the form `book()` takes.
+  `getAvailability(month)` is unchanged and still answers the times already **booked** (the API's name);
+  `getBookedSlots(month)` is the same call under an honest name.
+
 ## 0.3.12 (2026-12-08)
 
 - Forms: three new question types from forms.dashfordevs.com. `rating` draws 1 to `max` stars (default 5),

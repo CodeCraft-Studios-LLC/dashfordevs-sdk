@@ -122,6 +122,7 @@ export {
   SubscriptionsModule,
   CalendarModule,
 } from "./services/account.js";
+export type { FreeSlotsOptions, FreeSlotsResponse, FreeSlot, BookedSlot } from "./services/account.js";
 export { ShippingModule, TaxModule, MarketingModule, AffiliatesModule } from "./services/commerce.js";
 export { TrackingModule } from "./services/tracking.js";
 export { InsightsModule } from "./services/insights.js";
