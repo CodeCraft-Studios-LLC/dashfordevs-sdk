@@ -151,9 +151,24 @@ const price: string = formatPrice("12.5");
 storage.set("k", 1);
 cookies.set("k", "v", { days: 1 });
 
+// A product card's "Add to cart": the listing's main_size (declared since the docs found it missing).
+async function cardButton() {
+  const { products } = await new DashClient({ apiKey: "pk_test_x" }).products.list({ include: ["main_size"] });
+  const p: Product = products[0];
+  const size = p.main_size;
+  const id: string | undefined = size?.id;
+  const label: string | undefined = size?.size_display;
+  const amount: string | null | undefined = size?.discounted_price ?? size?.price;
+  const stock: number | undefined = size?.stock;
+  // A site's own narrower declaration still intersects cleanly.
+  type Listed = Product & { main_size?: { id: string; size_display: string; price: string | null } | null };
+  const listed: Listed = p;
+  return { id, label, amount, stock, listed };
+}
+
 // The helper really enforces assignability (this must be an error):
 type Assignable<To, From extends To> = From;
 // @ts-expect-error - number is not assignable to string
 type _Negative = Assignable<string, number>;
 
-export { pages, account, cart, el, rd, Comp, script, price, DashProvider };
+export { pages, account, cart, el, rd, Comp, script, price, DashProvider, cardButton };

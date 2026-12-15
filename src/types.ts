@@ -112,6 +112,18 @@ export interface FreestyleSlot {
  */
 export type BundleType = "" | "fixed" | "freestyle" | "choose";
 
+/** A product listing's `main_size`: the size to add to the cart from a card. */
+export interface ProductMainSize {
+  id: string;
+  size_display: string;
+  /** The card price (decimal string). */
+  price: string | null;
+  discounted_price: string | null;
+  stock: number;
+  /** The size's own picture, else the product's. */
+  image?: string | null;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -161,6 +173,13 @@ export interface Product {
    * Useful for showing "Up to X% bulk discount" badges on product cards.
    */
   max_bulk_discount?: number | null;
+
+  /**
+   * The size a product card adds to the cart (the main size, else the first):
+   * `cart.add({ productId: p.id, sizeId: p.main_size.id })`. In list answers;
+   * `null` for a product with no sizes.
+   */
+  main_size?: ProductMainSize | null;
 
   // Detail fields (only present when fetched with include_details)
   description?: string;

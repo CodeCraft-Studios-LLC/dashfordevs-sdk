@@ -8,6 +8,8 @@
   `getAvailability(month)` is unchanged and still answers the times already **booked** (the API's name);
   `getBookedSlots(month)` is the same call under an honest name.
 - `dash.paymentMethods.remove(id)` sends `DELETE`, the only method papi's route takes; it sent `POST` and got 405.
+- `Product` declares `main_size` (`ProductMainSize`: `id`, `size_display`, `price`, `discounted_price`, `stock`,
+  `image`), the size a product card adds to the cart. Sites no longer need to widen the type themselves.
 
 ## 0.3.12 (2026-12-08)
 
