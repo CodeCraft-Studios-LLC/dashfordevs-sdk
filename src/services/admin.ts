@@ -16,6 +16,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { withServerCode } from "../core/errors.js";
 
 type Q = Record<string, string | number | boolean | undefined>;
 type Data = Record<string, any>;
@@ -244,11 +245,16 @@ export class AdminModule {
   sendEmail(data: SendEmailInput, options: { idempotencyKey?: string } = {}): Promise<SentEmail> {
     const headers: Record<string, string> = {};
     if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
-    return this.client._fetch(`${this.client.baseURL}/emails/v1/emails`, {
-      method: "POST",
-      body: JSON.stringify(data),
-      headers,
-    });
+    // A personal `from` its owner has not opened to the API: 403, code `personal_mailbox_api_disabled`.
+    return this.client
+      ._fetch(`${this.client.baseURL}/emails/v1/emails`, {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers,
+      })
+      .catch((err: unknown) => {
+        throw withServerCode(err);
+      });
   }
   /** Delivery status of one sent message. */
   getEmail(messageId: string): Promise<SentEmail> {

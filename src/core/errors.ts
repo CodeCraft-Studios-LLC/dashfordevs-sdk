@@ -87,6 +87,39 @@ export function isDashApiError(err: unknown): err is DashApiError {
   return err instanceof DashApiError || (!!err && typeof err === "object" && (err as any).name === "DashApiError");
 }
 
+/**
+ * Some services (emails, Tag Manager) answer `{ error: "<sentence>", code: "<code>" }`. The
+ * transport takes `code` from `error`, so put the server's real code back on the error
+ * (`personal_mailbox_api_disabled`, `coming_soon`, `parse_error`...); the sentence stays the message.
+ */
+export function withServerCode(err: unknown): unknown {
+  if (!isDashApiError(err)) return err;
+  const code = err.details && typeof err.details === "object" ? err.details.code : undefined;
+  if (typeof code !== "string" || !code || code === err.code) return err;
+  return new DashApiError({
+    message: err.message,
+    status: err.status,
+    code,
+    details: err.details,
+    method: err.method,
+    url: err.url,
+    requestId: err.requestId,
+    retryable: err.retryable,
+    cause: err,
+  });
+}
+
+/**
+ * `admin.sendEmail` from a person's own address that its owner has not opened to the API (403).
+ * The API sends from shared addresses (info@, orders@, the organization's free address...); the
+ * person turns on Allow API Access in DashForDevs Emails (Mailboxes, the address, API Access).
+ */
+export const PERSONAL_MAILBOX_API_DISABLED = "personal_mailbox_api_disabled";
+
+export function isPersonalMailboxApiDisabledError(err: unknown): err is DashApiError {
+  return isDashApiError(err) && err.code === PERSONAL_MAILBOX_API_DISABLED;
+}
+
 /** The code payments answers (409) when a customer tries to remove their only saved card. */
 export const LAST_PAYMENT_METHOD = "last_payment_method";
 

@@ -182,6 +182,8 @@ export {
   LAST_PAYMENT_METHOD,
   LastPaymentMethodError,
   isLastPaymentMethodError,
+  PERSONAL_MAILBOX_API_DISABLED,
+  isPersonalMailboxApiDisabledError,
 } from "./core/errors.js";
 export { API_TARGETS, CDN_BASE, DEFAULT_API_BASE, resolveApiBase, describeApiBase } from "./core/config.js";
 export type { ApiTarget } from "./core/config.js";

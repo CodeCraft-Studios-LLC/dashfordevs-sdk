@@ -8,7 +8,7 @@
  */
 
 import type { DashClient } from "../client.js";
-import { DashApiError, isDashApiError } from "../core/errors.js";
+import { DashApiError, isDashApiError, withServerCode } from "../core/errors.js";
 import type { DashFetchOptions, NextFetchOptions } from "../core/transport.js";
 
 // =============================================================================
@@ -217,28 +217,6 @@ export function isComingSoonError(err: unknown): err is DashApiError {
 // =============================================================================
 
 const enc = encodeURIComponent;
-
-/**
- * Tag Manager answers `{ error: "<sentence>", code: "<code>" }`. The transport
- * takes `code` from `error`, so put the server's real code back on the error
- * (`coming_soon`, `parse_error`, `step_up_required`...); the sentence stays the message.
- */
-function withServerCode(err: unknown): unknown {
-  if (!isDashApiError(err)) return err;
-  const code = err.details && typeof err.details === "object" ? err.details.code : undefined;
-  if (typeof code !== "string" || !code || code === err.code) return err;
-  return new DashApiError({
-    message: err.message,
-    status: err.status,
-    code,
-    details: err.details,
-    method: err.method,
-    url: err.url,
-    requestId: err.requestId,
-    retryable: err.retryable,
-    cause: err,
-  });
-}
 
 export class TagManagerModule {
   client: DashClient;

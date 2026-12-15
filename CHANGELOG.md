@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `dash.admin.sendEmail` sends from **shared** addresses (info@, orders@, support@, the organization's free
+  address...). A person's own address answers `403` with code `personal_mailbox_api_disabled` until its owner turns
+  on Allow API Access in DashForDevs Emails (Mailboxes, the address, API Access); `listMailboxes()` marks each
+  address with `shared` and `api_access`. `PERSONAL_MAILBOX_API_DISABLED` and
+  `isPersonalMailboxApiDisabledError(err)` are exported.
+- `sendEmail` errors carry the emails service's own code as `DashApiError.code` (`invalid`, `suppressed`,
+  `permission_denied`, `template_missing`...) instead of its sentence; the sentence is still the message.
+
 ## 0.4.2 (2026-12-15)
 
 - Tag Manager tags are in the HTML the server sends, every one of them. `<DashHeadTags>` and `<DashBodyTags>`
