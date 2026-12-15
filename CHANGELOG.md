@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-14)
 
 - Calendar: `dash.calendar.getFreeSlots({ date | month | from/to, duration, step, minNotice })` answers the times
   a customer can book: business hours, minus days off, minus what is booked (unless the calendar allows
