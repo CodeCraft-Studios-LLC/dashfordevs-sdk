@@ -66,6 +66,7 @@ import {
 } from "./services/account.js";
 import { ShippingModule, TaxModule, MarketingModule, AffiliatesModule } from "./services/commerce.js";
 import { ChatModule } from "./services/chat.js";
+import { PortalModule } from "./services/portal.js";
 import { MeetingsModule } from "./services/meetings.js";
 import { TrackingModule } from "./services/tracking.js";
 import { InsightsModule } from "./services/insights.js";
@@ -102,6 +103,8 @@ export class DashClient {
   readonly shipping: ShippingModule;
   /** Chat between the signed-in customer and the business. */
   readonly chat: ChatModule;
+  /** A med spa's client portal: book with a deposit, visits, forms, wallet, receipts, products. */
+  readonly portal: PortalModule;
   /** Video visits on this site: a guest joins one of the organization's meetings (meet.dashfordevs.com). */
   readonly meetings: MeetingsModule;
   readonly tracking: TrackingModule;
@@ -224,6 +227,7 @@ export class DashClient {
     this.email = new EmailModule(this);
     this.shipping = new ShippingModule(this);
     this.chat = new ChatModule(this);
+    this.portal = new PortalModule(this);
     this.meetings = new MeetingsModule(this);
     this.tracking = new TrackingModule(this);
     this.insights = new InsightsModule(this);

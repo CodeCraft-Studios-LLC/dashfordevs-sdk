@@ -200,5 +200,10 @@ export default DashClient;
 
 export { ChatModule, mergeChatMessages } from "./services/chat.js";
 export type { ChatMessage, ChatState, ChatWidget } from "./services/chat.js";
+export { PortalModule } from "./services/portal.js";
+export type {
+  PortalCard, PortalCredit, PortalDocument, PortalHome, PortalOrder, PortalOrderItem, PortalQuote, PortalReceipt,
+  PortalService, PortalVisit, PortalWallet,
+} from "./services/portal.js";
 export { MEETING_CODE, MeetingsModule } from "./services/meetings.js";
 export type { GuestConsent, MeetingPreview, MeetingSeat } from "./services/meetings.js";

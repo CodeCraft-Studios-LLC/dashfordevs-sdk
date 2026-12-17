@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (needs a tag)
+
+- `dash.portal`: a med spa's client portal on the practice's own site (papi `/api/storefront/portal/...`). With
+  the client signed in through `dash.auth`: `home()`, `services()`, `availability(serviceId, date)`,
+  `appointments(when)`, `book({service_id, start})` (the deposit comes from the card on file),
+  `reschedule(id, start)`, `cancel(id)` (the deposit goes back), `documents()`, `openDocument(doc)` (a fresh
+  signing or form link), `wallet()`, `cards()`, `receipts()`, `receipt(id)`, `quoteOrder(items)` and
+  `placeOrder(items)`. A product that needs a provider's approval comes back with `needs_provider_approval` and a
+  plain `notice` to show before ordering. The practice switches the portal on in its dashboard; until then calls
+  answer `403 portal_unavailable`. No card form and no payment script: deposits and orders use a card on file.
+  Keep portal pages `noindex` with no third-party scripts (a HIPAA practice's receipts name no item).
+
 ## 0.4.3 (2026-12-15)
 
 - `dash.admin.sendEmail` sends from **shared** addresses (info@, orders@, support@, the organization's free
