@@ -29,6 +29,7 @@ import type {
   RestockRequestResponse,
   SavedAddress,
 } from "../types.js";
+import { seg } from "../core/url-guard.js";
 
 type AddressInput = {
   label?: string;
@@ -511,7 +512,7 @@ export class AuthModule {
     if (!this._accessToken) {
       throw new Error("Not authenticated");
     }
-    const url = `${this.client.baseURL}/api/storefront/auth/addresses/${addressId}`;
+    const url = `${this.client.baseURL}/api/storefront/auth/addresses/${seg(addressId)}`;
     return this._withRefresh(() =>
       this.client._fetch(url, {
         method: "PUT",
@@ -525,7 +526,7 @@ export class AuthModule {
     if (!this._accessToken) {
       throw new Error("Not authenticated");
     }
-    const url = `${this.client.baseURL}/api/storefront/auth/addresses/${addressId}`;
+    const url = `${this.client.baseURL}/api/storefront/auth/addresses/${seg(addressId)}`;
     return this._withRefresh(() =>
       this.client._fetch(url, {
         method: "DELETE",
@@ -563,7 +564,7 @@ export class AuthModule {
       throw new Error("Not authenticated");
     }
 
-    const url = `${this.client.baseURL}/api/storefront/auth/orders/${orderId}`;
+    const url = `${this.client.baseURL}/api/storefront/auth/orders/${seg(orderId)}`;
     return this._withRefresh(() =>
       this.client._fetch(url, {
         headers: { Authorization: `Bearer ${this._accessToken}` },

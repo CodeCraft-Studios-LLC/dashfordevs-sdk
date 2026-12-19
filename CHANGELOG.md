@@ -1,6 +1,38 @@
 # Changelog
 
-## Unreleased (needs a tag)
+## 0.4.4 (2026-12-19, needs a tag)
+
+Security hardening for server-side and admin use (client dashboards and backends now call papi with the
+organization's secret key):
+
+- The key, and a signed-in customer's token, only ever go to papi (or a papi on `localhost`) over https.
+  `dash._fetch` refuses another host, a protocol-relative URL, credentials in the URL and plain http before
+  anything is sent (`DashApiError` codes `foreign_host`, `insecure_url`). `https://api.dashfordevs.com`, which
+  older storefronts still name in their own `_fetch` calls, is still allowed.
+- Ids are encoded into request paths (`dash.admin.*`, customer orders and addresses, subscriptions, carts,
+  affiliate product requests, the portal's `appointments(when)`), and a request path with `.` or `..` segments,
+  encoded ones included, is refused (`invalid_path`). Before, an id taken from a URL (`"../../customers"`) could
+  move a secret-key call to another admin route.
+- Secret-key admin reads (`/api/storefront/admin/...`) are never put in Next's shared Data Cache in production
+  builds; catalog reads keep their 60-second cache.
+- New `dash4devs/server` entry: `createServerClient()` builds the secret-key client from `DFD_SECRET_KEY` (or
+  `DEVDASH_SECRET_KEY`, `DASH4DEVS_SECRET_KEY`) and refuses a browser, a missing key and a `pk_` key. A bundle
+  built for a browser gets a stub that throws when it loads (the `browser` export condition; `react-server`,
+  `edge-light`, `worker` and `node` get the real entry).
+- `createRevalidateHandler` compares its secret without stopping at the first difference, takes only strings and
+  at most 200 paths and 200 tags per call.
+- `dash4devs/dashboards`: several dashboards on one host (`dashboards.dashfordevs.com/<slug>/`, Next `basePath`).
+  The base path comes from `APP_BASE_URL`'s path (or `DASHBOARD_BASE_PATH`, or the `basePath` option); under one,
+  every cookie is `Path=/<slug>` with the `__Secure-` prefix (the session too: `__Secure-dfd_dash_session`), so a
+  dashboard never receives or overwrites another's sign-in, and every redirect (after sign-in, the Enter screen,
+  sign-out's return) stays under it. At a host's root nothing changes (`__Host-` sign-in cookies,
+  `dfd_dash_session`, `Path=/`). `EnterScreen` takes `basePath`.
+- `dash4devs/dashboards`: the ID token from the token endpoint is checked for issuer (`OIDC_ISSUER`), audience
+  (the client id) and expiry; one minted for another client or expired fails sign-in (`exchange_failed`).
+- Dev only: vitest 2.1.9 (its API server advisory) and `npm audit fix` for cross-spawn, semver and ws. Nothing
+  the package ships depends on them (`npm audit --omit=dev`: 0).
+
+Also in this version:
 
 - `dash.portal`: a med spa's client portal on the practice's own site (papi `/api/storefront/portal/...`). With
   the client signed in through `dash.auth`: `home()`, `services()`, `availability(serviceId, date)`,

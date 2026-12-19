@@ -67,6 +67,30 @@ The single shared `lib/dash.ts` that picks `DEVDASH_SECRET_KEY` on the server an
 the browser (the scaffold's pattern) is also safe, because a non-`NEXT_PUBLIC_` variable is never
 inlined into a client bundle; the split above simply makes that impossible to get wrong.
 
+Since 0.4.4 there is a server-only entry for the secret key, for Next route handlers, server actions and
+backends that sync with DashForDevs (a client dashboard's contact forms, events, members):
+
+```ts
+import { createServerClient } from "dash4devs/server";
+const dash = createServerClient(); // DFD_SECRET_KEY, else DEVDASH_SECRET_KEY; throws without an sk_ key
+```
+
+A bundler building for a browser resolves `dash4devs/server` to a stub that throws as soon as it loads
+(the `browser` export condition), so a client component that imports it fails the page at once instead
+of shipping the secret-key path. `createServerClient` also throws if it runs in a browser.
+
+What the client will and won't send, whatever key it holds:
+
+- The key and a customer's token go only to papi (or a papi on `localhost`), over https. `dash._fetch`
+  with another host, a protocol-relative URL, credentials in the URL or plain http refuses before
+  anything is sent (`DashApiError` codes `foreign_host`, `insecure_url`).
+- Ids are encoded into request paths, and a path with `.` or `..` segments (encoded ones included)
+  is refused (`invalid_path`), so an id taken from a URL or a form can never move a secret-key call
+  to another route.
+- Secret-key admin reads (`/api/storefront/admin/...`) are never put in Next's Data Cache.
+- papi refuses a secret key sent by a browser (`secret_key_in_browser`) and holds each key to its
+  scope: a `read` key may only read.
+
 ## Reliability
 
 - Every request has a timeout (`timeoutMs`, default 15000; 0 disables).
@@ -155,6 +179,8 @@ both. Stripe only ever learns amounts, never what was bought.
 | `dash4devs/utils` | price, loyalty and bulk-discount helpers; `cdnImageUrl` |
 | `dash4devs/storage` | `storage`, `cookies`, `createStorage`, `StorageManager` |
 | `dash4devs/security` | `consoleWarningScript`, `printConsoleWarning`, `assertServerOnlyKey`, `maskKey` |
+| `dash4devs/server` | server only: `createServerClient` (the secret key from `DFD_SECRET_KEY` / `DEVDASH_SECRET_KEY`), `DashClient`, `assertServerOnlyKey`, `verifyTurnstile`; a browser bundle gets a stub that throws |
+| `dash4devs/dashboards` | a client dashboard's sign-in: `createDashboardAuth` (server: login, callback, logout, session, accessToken), `EnterScreen`, `safeLocalPath` |
 | `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `DashPayCSR` |
 | `dash4devs/styles/raw-html.css` | styles for API-rendered HTML |
 | `dash4devs/next` | Tag Manager for Next.js App Router: `DashHeadTags`, `DashBodyTags`, `DashTagScripts`, `dashVerification`, `dashTagsCsp`, `dashTagsRevalidate`, `loadDashTags` (needs `next`) |

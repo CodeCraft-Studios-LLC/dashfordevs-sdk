@@ -20,10 +20,22 @@ export type EnterScreenProps = {
    * sign-in by itself (that would loop while accounts keeps refusing); it offers Try Again instead.
    */
   error?: string;
+  /**
+   * The dashboard's base path when it shares a host (`/asiro`, the same as Next's `basePath`): sign-in starts
+   * at `<basePath>/api/auth/login`. Omit at a host's root.
+   */
+  basePath?: string;
 };
 
-export function EnterScreen({ name, logoUrl, next, error }: EnterScreenProps) {
-  const target = `/api/auth/login?next=${encodeURIComponent(safeLocalPath(next))}`;
+/** "/asiro" from "/asiro/"; "" for the root or anything that is not a plain path. */
+function cleanBase(value: string | undefined): string {
+  const path = (value || "").trim().replace(/\/+$/, "");
+  if (!path) return "";
+  return /^(\/[A-Za-z0-9._~-]+)+$/.test(path) && !path.split("/").some((p) => p === "." || p === "..") ? path : "";
+}
+
+export function EnterScreen({ name, logoUrl, next, error, basePath }: EnterScreenProps) {
+  const target = `${cleanBase(basePath)}/api/auth/login?next=${encodeURIComponent(safeLocalPath(next))}`;
   const failed = Boolean(error);
 
   useEffect(() => {

@@ -32,6 +32,7 @@ import type {
   TaxOrderTotalParams,
   TrackingResult,
 } from "../types.js";
+import { seg } from "../core/url-guard.js";
 
 // =============================================================================
 // Shipping
@@ -728,13 +729,13 @@ export class AffiliatesModule {
 
   async getProductRequest(requestId: string): Promise<{ request: Record<string, any> }> {
     const headers = this._bearer();
-    const url = `${this.client.baseURL}/api/storefront/affiliates/product-requests/${requestId}`;
+    const url = `${this.client.baseURL}/api/storefront/affiliates/product-requests/${seg(requestId)}`;
     return this.client._fetch(url, { headers });
   }
 
   async updateProductRequest(requestId: string, data: Record<string, any>): Promise<{ success: boolean; message: string }> {
     const headers = this._bearer();
-    const url = `${this.client.baseURL}/api/storefront/affiliates/product-requests/${requestId}`;
+    const url = `${this.client.baseURL}/api/storefront/affiliates/product-requests/${seg(requestId)}`;
     return this.client._fetch(url, {
       method: "PUT",
       headers,

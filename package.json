@@ -1,6 +1,6 @@
 {
   "name": "dash4devs",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Storefront SDK for DashForDevs (www.dashfordevs.com) by CodeCraft Studios - products, cart, checkout, content and accounts for any website, on the DashForDevs public API (papi.dashfordevs.com).",
   "type": "module",
   "main": "./dist/index.js",
@@ -56,6 +56,16 @@
       "types": "./dist/media/index.d.ts",
       "import": "./dist/media/index.js",
       "default": "./dist/media/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "react-server": "./dist/server/index.js",
+      "edge-light": "./dist/server/index.js",
+      "worker": "./dist/server/index.js",
+      "node": "./dist/server/index.js",
+      "browser": "./dist/server/browser.js",
+      "import": "./dist/server/index.js",
+      "default": "./dist/server/index.js"
     },
     "./next": {
       "types": "./dist/next/index.d.ts",
@@ -130,7 +140,7 @@
     "react-dom": "18.3.1",
     "typescript": "5.6.3",
     "typescript-eslint": "8.12.2",
-    "vitest": "2.1.4"
+    "vitest": "2.1.9"
   },
   "keywords": [
     "dashfordevs",

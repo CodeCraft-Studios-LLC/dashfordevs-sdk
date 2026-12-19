@@ -20,6 +20,7 @@
  */
 
 import { DashClient } from "./client.js";
+import { sameText } from "./core/url-guard.js";
 
 export { DashClient };
 export { SDK_VERSION, PACKAGE_NAME } from "./version.js";
@@ -50,12 +51,13 @@ export function createRevalidateHandler({ secret }: { secret: string | undefined
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
 
-    if (!secret || !body || body.secret !== secret) {
+    if (!secret || !body || !sameText(body.secret, secret)) {
       return NextResponse.json({ error: "Invalid secret" }, { status: 401 });
     }
 
-    const paths: string[] = Array.isArray(body.paths) ? body.paths : [];
-    const tags: string[] = Array.isArray(body.tags) ? body.tags : [];
+    // Strings only, and a bounded number of them: one call cannot ask for thousands of revalidations.
+    const paths: string[] = (Array.isArray(body.paths) ? body.paths : []).filter((p: unknown) => typeof p === "string").slice(0, 200);
+    const tags: string[] = (Array.isArray(body.tags) ? body.tags : []).filter((t: unknown) => typeof t === "string").slice(0, 200);
     if (paths.length === 0 && tags.length === 0) {
       return NextResponse.json({ error: "paths or tags must be provided" }, { status: 400 });
     }

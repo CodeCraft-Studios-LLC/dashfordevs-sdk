@@ -46,6 +46,20 @@ describe("EnterScreen in the browser", () => {
     act(() => root.unmount());
   });
 
+  it("under a base path it starts sign-in there (several dashboards on one host)", async () => {
+    const location = fakeLocation();
+    const { root } = await render(<EnterScreen name="Asiro" next="/reports" basePath="/asiro/" />);
+    expect(location.replace).toHaveBeenCalledWith("/asiro/api/auth/login?next=%2Freports");
+    act(() => root.unmount());
+  });
+
+  it("ignores a base path that is not a plain path", async () => {
+    const location = fakeLocation();
+    const { root } = await render(<EnterScreen name="Acme" next="/" basePath="//evil.example" />);
+    expect(location.replace).toHaveBeenCalledWith("/api/auth/login?next=%2F");
+    act(() => root.unmount());
+  });
+
   it("with an error it does not redirect; it says so and Try Again goes to the login URL", async () => {
     const location = fakeLocation();
     const { host, root } = await render(<EnterScreen name="Acme" next="/reports" error="access_denied" />);

@@ -17,6 +17,7 @@
 
 import type { DashClient } from "../client.js";
 import { withServerCode } from "../core/errors.js";
+import { seg } from "../core/url-guard.js";
 
 type Q = Record<string, string | number | boolean | undefined>;
 type Data = Record<string, any>;
@@ -110,16 +111,16 @@ export class AdminModule {
     return this._get(`products${qs(options, ["page", "per_page", "search", "category", "active"])}`);
   }
   getProduct(productId: string) {
-    return this._get(`products/${productId}`);
+    return this._get(`products/${seg(productId)}`);
   }
   createProduct(data: Data) {
     return this._send("products", "POST", data);
   }
   updateProduct(productId: string, data: Data) {
-    return this._send(`products/${productId}`, "PUT", data);
+    return this._send(`products/${seg(productId)}`, "PUT", data);
   }
   deleteProduct(productId: string) {
-    return this._send(`products/${productId}`, "DELETE");
+    return this._send(`products/${seg(productId)}`, "DELETE");
   }
   importProducts(data: Data) {
     return this._send("products/import", "POST", data);
@@ -130,16 +131,16 @@ export class AdminModule {
     return this._get(`categories${options.tree ? "?tree=true" : ""}`);
   }
   getCategory(categoryId: string) {
-    return this._get(`categories/${categoryId}`);
+    return this._get(`categories/${seg(categoryId)}`);
   }
   createCategory(data: Data) {
     return this._send("categories", "POST", data);
   }
   updateCategory(categoryId: string, data: Data) {
-    return this._send(`categories/${categoryId}`, "PUT", data);
+    return this._send(`categories/${seg(categoryId)}`, "PUT", data);
   }
   deleteCategory(categoryId: string) {
-    return this._send(`categories/${categoryId}`, "DELETE");
+    return this._send(`categories/${seg(categoryId)}`, "DELETE");
   }
   importCategories(data: Data) {
     return this._send("categories/import", "POST", data);
@@ -153,10 +154,10 @@ export class AdminModule {
     return this._send("brands", "POST", data);
   }
   updateBrand(brandId: string, data: Data) {
-    return this._send(`brands/${brandId}`, "PUT", data);
+    return this._send(`brands/${seg(brandId)}`, "PUT", data);
   }
   deleteBrand(brandId: string) {
-    return this._send(`brands/${brandId}`, "DELETE");
+    return this._send(`brands/${seg(brandId)}`, "DELETE");
   }
 
   // ─── Blog ───────────────────────────────────────────────────────────
@@ -164,16 +165,16 @@ export class AdminModule {
     return this._get(`blog/posts${qs(options, ["page", "search", "status"])}`);
   }
   getPost(postId: string) {
-    return this._get(`blog/posts/${postId}`);
+    return this._get(`blog/posts/${seg(postId)}`);
   }
   createPost(data: Data) {
     return this._send("blog/posts", "POST", data);
   }
   updatePost(postId: string, data: Data) {
-    return this._send(`blog/posts/${postId}`, "PUT", data);
+    return this._send(`blog/posts/${seg(postId)}`, "PUT", data);
   }
   deletePost(postId: string) {
-    return this._send(`blog/posts/${postId}`, "DELETE");
+    return this._send(`blog/posts/${seg(postId)}`, "DELETE");
   }
 
   // ─── Reviews ────────────────────────────────────────────────────────
@@ -181,10 +182,10 @@ export class AdminModule {
     return this._get(`reviews${qs(options, ["page", "product", "status"])}`);
   }
   updateReview(reviewId: string, data: Data) {
-    return this._send(`reviews/${reviewId}`, "PUT", data);
+    return this._send(`reviews/${seg(reviewId)}`, "PUT", data);
   }
   deleteReview(reviewId: string) {
-    return this._send(`reviews/${reviewId}`, "DELETE");
+    return this._send(`reviews/${seg(reviewId)}`, "DELETE");
   }
 
   // ─── Contact forms ──────────────────────────────────────────────────
@@ -192,19 +193,19 @@ export class AdminModule {
     return this._get(`contact-forms${qs(options, ["status", "search"])}`);
   }
   getContactForm(formId: string) {
-    return this._get(`contact-forms/${formId}`);
+    return this._get(`contact-forms/${seg(formId)}`);
   }
   updateContactForm(formId: string, data: Data) {
-    return this._send(`contact-forms/${formId}`, "PUT", data);
+    return this._send(`contact-forms/${seg(formId)}`, "PUT", data);
   }
   deleteContactForm(formId: string) {
-    return this._send(`contact-forms/${formId}`, "DELETE");
+    return this._send(`contact-forms/${seg(formId)}`, "DELETE");
   }
   replyContactForm(formId: string, body: string) {
-    return this._send(`contact-forms/${formId}/reply`, "POST", { body });
+    return this._send(`contact-forms/${seg(formId)}/reply`, "POST", { body });
   }
   listContactFormReplies(formId: string) {
-    return this._get(`contact-forms/${formId}/replies`);
+    return this._get(`contact-forms/${seg(formId)}/replies`);
   }
 
   // ─── Orders ─────────────────────────────────────────────────────────
@@ -212,10 +213,10 @@ export class AdminModule {
     return this._get(`orders${qs(options, ["page", "status", "search"])}`);
   }
   getOrder(orderId: string) {
-    return this._get(`orders/${orderId}`);
+    return this._get(`orders/${seg(orderId)}`);
   }
   updateOrder(orderId: string, data: Data) {
-    return this._send(`orders/${orderId}`, "PUT", data);
+    return this._send(`orders/${seg(orderId)}`, "PUT", data);
   }
 
   // ─── Customers ──────────────────────────────────────────────────────
@@ -223,10 +224,10 @@ export class AdminModule {
     return this._get(`customers${qs(options, ["page", "search"])}`);
   }
   getCustomer(customerId: string) {
-    return this._get(`customers/${customerId}`);
+    return this._get(`customers/${seg(customerId)}`);
   }
   updateCustomer(customerId: string, data: Data) {
-    return this._send(`customers/${customerId}`, "PUT", data);
+    return this._send(`customers/${seg(customerId)}`, "PUT", data);
   }
 
   // ─── Media ──────────────────────────────────────────────────────────
@@ -234,7 +235,7 @@ export class AdminModule {
     return this._get(`media${qs(options, ["folder", "search"])}`);
   }
   deleteMedia(mediaId: string) {
-    return this._send(`media/${mediaId}`, "DELETE");
+    return this._send(`media/${seg(mediaId)}`, "DELETE");
   }
 
   // ─── Emails ─────────────────────────────────────────────────────────
@@ -271,10 +272,10 @@ export class AdminModule {
     return this._get(`emails/threads${qs(options, ["filter", "search"])}`);
   }
   getEmailThread(threadId: string) {
-    return this._get(`emails/threads/${threadId}`);
+    return this._get(`emails/threads/${seg(threadId)}`);
   }
   replyToThread(threadId: string, data: Data) {
-    return this._send(`emails/threads/${threadId}/reply`, "POST", data);
+    return this._send(`emails/threads/${seg(threadId)}/reply`, "POST", data);
   }
 
   // ─── Page groups (the site's CMS rows) ──────────────────────────────
@@ -352,55 +353,55 @@ export class AdminModule {
     return this._send("discount-codes", "POST", data);
   }
   updateDiscountCode(codeId: string, data: Data) {
-    return this._send(`discount-codes/${codeId}`, "PUT", data);
+    return this._send(`discount-codes/${seg(codeId)}`, "PUT", data);
   }
   deleteDiscountCode(codeId: string) {
-    return this._send(`discount-codes/${codeId}`, "DELETE");
+    return this._send(`discount-codes/${seg(codeId)}`, "DELETE");
   }
 
   // ─── Product attributes & options ───────────────────────────────────
   listProductVariations(productId: string) {
-    return this._get(`products/${productId}/attributes`);
+    return this._get(`products/${seg(productId)}/attributes`);
   }
   createProductAttribute(productId: string, data: Data) {
-    return this._send(`products/${productId}/attributes`, "POST", data);
+    return this._send(`products/${seg(productId)}/attributes`, "POST", data);
   }
   updateProductAttribute(productId: string, attributeId: string, data: Data) {
-    return this._send(`products/${productId}/attributes/${attributeId}`, "PUT", data);
+    return this._send(`products/${seg(productId)}/attributes/${seg(attributeId)}`, "PUT", data);
   }
   deleteProductAttribute(productId: string, attributeId: string) {
-    return this._send(`products/${productId}/attributes/${attributeId}`, "DELETE");
+    return this._send(`products/${seg(productId)}/attributes/${seg(attributeId)}`, "DELETE");
   }
   createVariation(productId: string, attributeId: string, data: Data) {
-    return this._send(`products/${productId}/attributes/${attributeId}/options`, "POST", data);
+    return this._send(`products/${seg(productId)}/attributes/${seg(attributeId)}/options`, "POST", data);
   }
   updateVariation(productId: string, attributeId: string, optionId: string, data: Data) {
-    return this._send(`products/${productId}/attributes/${attributeId}/options/${optionId}`, "PUT", data);
+    return this._send(`products/${seg(productId)}/attributes/${seg(attributeId)}/options/${seg(optionId)}`, "PUT", data);
   }
   deleteVariation(productId: string, attributeId: string, optionId: string) {
-    return this._send(`products/${productId}/attributes/${attributeId}/options/${optionId}`, "DELETE");
+    return this._send(`products/${seg(productId)}/attributes/${seg(attributeId)}/options/${seg(optionId)}`, "DELETE");
   }
 
   // ─── Product sizes ──────────────────────────────────────────────────
   listProductSizes(productId: string) {
-    return this._get(`products/${productId}/sizes`);
+    return this._get(`products/${seg(productId)}/sizes`);
   }
   createProductSize(productId: string, data: Data) {
-    return this._send(`products/${productId}/sizes`, "POST", data);
+    return this._send(`products/${seg(productId)}/sizes`, "POST", data);
   }
   updateProductSize(productId: string, sizeId: string, data: Data) {
-    return this._send(`products/${productId}/sizes/${sizeId}`, "PUT", data);
+    return this._send(`products/${seg(productId)}/sizes/${seg(sizeId)}`, "PUT", data);
   }
   deleteProductSize(productId: string, sizeId: string) {
-    return this._send(`products/${productId}/sizes/${sizeId}`, "DELETE");
+    return this._send(`products/${seg(productId)}/sizes/${seg(sizeId)}`, "DELETE");
   }
 
   // ─── Product files ──────────────────────────────────────────────────
   listProductFiles(productId: string) {
-    return this._get(`products/${productId}/files`);
+    return this._get(`products/${seg(productId)}/files`);
   }
   deleteProductFile(productId: string, fileId: string) {
-    return this._send(`products/${productId}/files/${fileId}`, "DELETE");
+    return this._send(`products/${seg(productId)}/files/${seg(fileId)}`, "DELETE");
   }
 
   // ─── Blog categories ────────────────────────────────────────────────
@@ -411,10 +412,10 @@ export class AdminModule {
     return this._send("blog/categories", "POST", data);
   }
   updateBlogCategory(categoryId: string, data: Data) {
-    return this._send(`blog/categories/${categoryId}`, "PUT", data);
+    return this._send(`blog/categories/${seg(categoryId)}`, "PUT", data);
   }
   deleteBlogCategory(categoryId: string) {
-    return this._send(`blog/categories/${categoryId}`, "DELETE");
+    return this._send(`blog/categories/${seg(categoryId)}`, "DELETE");
   }
 }
 

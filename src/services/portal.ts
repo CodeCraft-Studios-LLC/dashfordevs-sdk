@@ -34,6 +34,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { seg } from "../core/url-guard.js";
 
 export interface PortalHome {
   client: { id: string; first_name: string };
@@ -222,7 +223,7 @@ export class PortalModule {
 
   /** The client's visits: upcoming (soonest first) or past (latest first). */
   appointments(when: "upcoming" | "past" = "upcoming"): Promise<{ appointments: PortalVisit[]; when: string }> {
-    return this.get(`/appointments?when=${when}`);
+    return this.get(`/appointments?when=${seg(when)}`);
   }
 
   /** Book a treatment at a start from availability(). A deposit, when the treatment has one, is taken from the

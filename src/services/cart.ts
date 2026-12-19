@@ -21,6 +21,7 @@ import type {
   CartTotals,
   CartUpdateResponse,
 } from "../types.js";
+import { seg } from "../core/url-guard.js";
 
 const EMPTY_CART = (): CartGetResponse => ({ cart_id: null, items: [], subtotal: "0.00", item_count: 0 });
 
@@ -118,7 +119,7 @@ export class CartModule {
 
     const { sizeId, subscriptionPlanId, quantity } = changes;
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/change`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/change`;
     const body: Record<string, any> = { item_id: itemId };
     if (sizeId) body.size_id = sizeId;
     // Not a truthiness check: "" means one-off.
@@ -146,7 +147,7 @@ export class CartModule {
       throw new Error("sizeId or itemId is required");
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/update`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/update`;
     const body: Record<string, any> = { quantity };
     if (sizeId) body.size_id = sizeId;
     if (itemId) body.item_id = itemId;
@@ -167,7 +168,7 @@ export class CartModule {
       return EMPTY_CART();
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}`;
     const response: any = await this.client._fetch(url);
 
     this._items = response.items || [];
@@ -188,7 +189,7 @@ export class CartModule {
       throw new Error("sizeId or itemId is required");
     }
 
-    let url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/remove/${encodeURIComponent((sizeId || itemId) as string)}`;
+    let url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/remove/${encodeURIComponent((sizeId || itemId) as string)}`;
     if (itemId) url += `?item_id=${encodeURIComponent(itemId)}`;
 
     const response: any = await this.client._fetch(url, { method: "DELETE" });
@@ -208,7 +209,7 @@ export class CartModule {
       return { message: "Cart already empty" } as CartClearResponse;
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/clear`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/clear`;
     const response: any = await this.client._fetch(url, { method: "DELETE" });
 
     this._items = [];
@@ -229,7 +230,7 @@ export class CartModule {
       return { message: "No cart yet", captured: false };
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/contact`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/contact`;
     return this.client._fetch(url, {
       method: "POST",
       body: JSON.stringify(contact),
@@ -242,7 +243,7 @@ export class CartModule {
       throw new Error("No cart loaded");
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/apply-discount`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/apply-discount`;
     const response: any = await this.client._fetch(url, {
       method: "POST",
       body: JSON.stringify(email ? { code, email } : { code }),
@@ -263,7 +264,7 @@ export class CartModule {
       throw new Error("No cart loaded");
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/remove-discount`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/remove-discount`;
     const response: any = await this.client._fetch(url, { method: "POST" });
 
     if (response.cart) {
@@ -296,7 +297,7 @@ export class CartModule {
       throw new Error("Authentication required for cart migration");
     }
 
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/migrate`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/migrate`;
     try {
       const response: any = await this.client._fetch(url, {
         method: "POST",
@@ -411,7 +412,7 @@ export class CartModule {
     enabled: boolean;
   }> {
     if (!this._cartId) throw new Error("No active cart");
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/upsells`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/upsells`;
     return this.client._fetch(url);
   }
 
@@ -422,7 +423,7 @@ export class CartModule {
     timer_minutes: number;
   }> {
     if (!this._cartId) throw new Error("No active cart");
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/upsells/start`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/upsells/start`;
     return this.client._fetch(url, {
       method: "POST",
       body: JSON.stringify({ upsell_ids: upsellIds }),
@@ -431,7 +432,7 @@ export class CartModule {
 
   async getUpsellStatus(): Promise<{ active: boolean; session_id?: string; expires_at?: string; remaining_seconds: number }> {
     if (!this._cartId) throw new Error("No active cart");
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/upsells/status`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/upsells/status`;
     return this.client._fetch(url);
   }
 
@@ -441,7 +442,7 @@ export class CartModule {
     sizeId: string | null = null
   ): Promise<{ cart_id: string; item: CartItem; message: string; replaced_upsell_ids: string[] }> {
     if (!this._cartId) throw new Error("No active cart");
-    const url = `${this.client.baseURL}/api/storefront/cart/${this._cartId}/upsells/add`;
+    const url = `${this.client.baseURL}/api/storefront/cart/${seg(this._cartId)}/upsells/add`;
     const body: Record<string, any> = { upsell_id: upsellId, session_id: sessionId };
     if (sizeId) body.size_id = sizeId;
     const result: any = await this.client._fetch(url, {

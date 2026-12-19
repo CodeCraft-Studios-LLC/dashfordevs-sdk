@@ -33,6 +33,7 @@ import {
   monthsOf,
   wallNow,
 } from "./calendar-slots.js";
+import { seg } from "../core/url-guard.js";
 
 export type { BookedSlot, FreeSlot } from "./calendar-slots.js";
 
@@ -332,7 +333,7 @@ export class SubscriptionsModule {
 
   /** Cancel for good (terminal). */
   async cancel(subscriptionId: string): Promise<SubscriptionResponse> {
-    return this.client._fetch(this._url(`${subscriptionId}/cancel/`), {
+    return this.client._fetch(this._url(`${seg(subscriptionId)}/cancel/`), {
       method: "POST",
       headers: this._authHeaders(),
     });
@@ -340,7 +341,7 @@ export class SubscriptionsModule {
 
   /** Pause billing, keeping the billing day. */
   async pause(subscriptionId: string): Promise<SubscriptionResponse> {
-    return this.client._fetch(this._url(`${subscriptionId}/pause/`), {
+    return this.client._fetch(this._url(`${seg(subscriptionId)}/pause/`), {
       method: "POST",
       headers: this._authHeaders(),
     });
@@ -348,7 +349,7 @@ export class SubscriptionsModule {
 
   /** Restart a paused subscription. */
   async resume(subscriptionId: string): Promise<SubscriptionResponse> {
-    return this.client._fetch(this._url(`${subscriptionId}/resume/`), {
+    return this.client._fetch(this._url(`${seg(subscriptionId)}/resume/`), {
       method: "POST",
       headers: this._authHeaders(),
     });
@@ -357,7 +358,7 @@ export class SubscriptionsModule {
   /** Point future charges at a different saved card. */
   async updatePayment(subscriptionId: string, paymentProfileId: string): Promise<SubscriptionResponse> {
     if (!paymentProfileId) throw new Error("paymentProfileId is required");
-    return this.client._fetch(this._url(`${subscriptionId}/update-payment/`), {
+    return this.client._fetch(this._url(`${seg(subscriptionId)}/update-payment/`), {
       method: "POST",
       headers: this._authHeaders(),
       body: JSON.stringify({ payment_profile_id: paymentProfileId }),
@@ -373,7 +374,7 @@ export class SubscriptionsModule {
     if (!planId) throw new Error("planId is required");
     const body: Record<string, any> = { plan_id: planId, reset_billing_date: resetBillingDate };
     if (quantity !== undefined) body.quantity = quantity;
-    return this.client._fetch(this._url(`${subscriptionId}/change-plan/`), {
+    return this.client._fetch(this._url(`${seg(subscriptionId)}/change-plan/`), {
       method: "POST",
       headers: this._authHeaders(),
       body: JSON.stringify(body),

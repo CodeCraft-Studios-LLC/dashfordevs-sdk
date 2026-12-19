@@ -22,7 +22,9 @@ const CONFIG = {
 };
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const idToken = (claims: Record<string, unknown>) => `${b64({ alg: "none" })}.${b64(claims)}.sig`;
+/** An ID token as accounts issues it for this client (issuer, audience, a live exp), plus `claims`. */
+const idToken = (claims: Record<string, unknown>) =>
+  `${b64({ alg: "none" })}.${b64({ iss: CONFIG.issuer, aud: CONFIG.clientId, exp: Math.floor(Date.now() / 1000) + 3600, ...claims })}.sig`;
 
 /** name=value pairs from a response's Set-Cookie headers, as a Cookie request header. */
 function cookieHeaderFrom(res: Response): string {
@@ -319,5 +321,91 @@ describe("EnterScreen", () => {
     const html = renderToString(createElement(EnterScreen, { name: "Acme", logoUrl: "https://cdn.example/l.png" }));
     expect(html).toContain("Entering Acme");
     expect(html).toContain("https://cdn.example/l.png");
+  });
+});
+
+describe("ID token checks", () => {
+  async function callbackWith(claims: Record<string, unknown>) {
+    const auth = createDashboardAuth(CONFIG);
+    const login = await auth.login(new Request("https://acme.dashboards.dashfordevs.com/api/auth/login"));
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600, id_token: idToken({ sub: "user__1", ...claims }) }]);
+    return auth.callback(new Request(`${CONFIG.redirectUri}?code=abc&state=${state}`, { headers: { cookie: cookieHeaderFrom(login) } }));
+  }
+
+  it.each([
+    ["another issuer", { iss: "https://evil.example/o" }],
+    ["another client", { aud: "someone-else" }],
+    ["expired", { exp: Math.floor(Date.now() / 1000) - 3600 }],
+    ["no expiry", { exp: undefined }],
+    ["issued in the future", { iat: Math.floor(Date.now() / 1000) + 3600 }],
+  ])("refuses a token from %s", async (_why, claims) => {
+    const res = await callbackWith(claims);
+    expect(res.status).toBe(502);
+    expect(res.headers.getSetCookie().join(";")).not.toContain("dfd_dash_session=ey");
+  });
+
+  it("accepts an audience list that names this client", async () => {
+    const res = await callbackWith({ aud: ["dash-client"] });
+    expect(res.status).toBe(302);
+  });
+});
+
+describe("a dashboard under a base path (several on one host)", () => {
+  const PATHED = {
+    ...CONFIG,
+    redirectUri: "https://dashboards.dashfordevs.com/asiro/api/auth/callback",
+    baseUrl: "https://dashboards.dashfordevs.com/asiro",
+  };
+
+  it("scopes every cookie to the path and uses __Secure- names", async () => {
+    const auth = createDashboardAuth(PATHED);
+    const login = await auth.login(new Request("https://dashboards.dashfordevs.com/asiro/api/auth/login?next=%2Freports"));
+    const set = login.headers.getSetCookie();
+    expect(set).toHaveLength(3);
+    for (const c of set) {
+      expect(c.startsWith("__Secure-dfd_oidc_")).toBe(true);
+      expect(c).toContain("; Path=/asiro;");
+      expect(c).toContain("HttpOnly");
+      expect(c).toContain("Secure");
+      expect(c).toContain("SameSite=Lax");
+    }
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    tokenFetch([{ access_token: "a", refresh_token: "r", expires_in: 600, id_token: idToken({ sub: "user__1" }) }]);
+    const cb = await auth.callback(new Request(`${PATHED.redirectUri}?code=abc&state=${state}`, { headers: { cookie: cookieHeaderFrom(login) } }));
+    expect(cb.headers.get("location")).toBe("/asiro/reports");
+    const session = cb.headers.getSetCookie().find((c) => c.startsWith("__Secure-dfd_dash_session="))!;
+    expect(session).toContain("; Path=/asiro;");
+    const req = new Request("https://dashboards.dashfordevs.com/asiro/", { headers: { cookie: cookieHeaderFrom(cb) } });
+    expect((await auth.session(req))?.userId).toBe("user__1");
+    // Another dashboard's root-path session cookie is not this one's.
+    const other = new Request("https://dashboards.dashfordevs.com/asiro/", { headers: { cookie: cookieHeaderFrom(cb).replace("__Secure-dfd_dash_session", "dfd_dash_session") } });
+    expect(await auth.session(other)).toBeNull();
+  });
+
+  it("keeps the Enter screen, the root and logout under the path", async () => {
+    const auth = createDashboardAuth(PATHED);
+    const login = await auth.login(new Request("https://dashboards.dashfordevs.com/asiro/api/auth/login"));
+    const err = await auth.callback(new Request(`${PATHED.redirectUri}?error=access_denied`, { headers: { cookie: cookieHeaderFrom(login) } }));
+    expect(err.headers.get("location")).toBe("/asiro/enter?error=access_denied");
+    tokenFetch([]);
+    const out = await auth.logout(new Request("https://dashboards.dashfordevs.com/asiro/api/auth/logout"));
+    expect(new URL(out.headers.get("location")!).searchParams.get("post_logout_redirect_uri")).toBe("https://dashboards.dashfordevs.com/asiro/");
+  });
+
+  it("an explicit basePath wins, and a bad one means the root", () => {
+    const set = async (basePath: string) => {
+      const auth = createDashboardAuth({ ...PATHED, basePath });
+      return (await auth.login(new Request("https://dashboards.dashfordevs.com/x/api/auth/login"))).headers.getSetCookie()[0];
+    };
+    return Promise.all([
+      set("/other/").then((c) => expect(c).toContain("; Path=/other;")),
+      set("/../x").then((c) => expect(c).toContain("; Path=/;")),
+    ]);
+  });
+
+  it("the Enter screen starts sign-in under the path", () => {
+    const html = renderToString(createElement(EnterScreen, { name: "Asiro", basePath: "/asiro/", next: "/reports", error: "x" }));
+    expect(html).toContain("Try Again");
   });
 });

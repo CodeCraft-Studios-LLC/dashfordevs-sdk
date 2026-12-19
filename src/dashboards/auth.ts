@@ -20,6 +20,12 @@ export type DashboardAuthConfig = {
   /** At least 32 characters. Encrypts the session cookie. */
   sessionSecret: string;
   scopes: string;
+  /**
+   * The path the dashboard is served under when several share one host (`/asiro` for
+   * https://dashboards.dashfordevs.com/asiro, Next `basePath`). Every cookie is scoped to it and every
+   * redirect stays under it. Default: the path of `baseUrl` (DASHBOARD_BASE_PATH overrides); "" at a root.
+   */
+  basePath?: string;
 };
 
 export type DashSession = {
@@ -51,11 +57,33 @@ export type DashboardAuth = {
   accessTokenResult(req: Request): Promise<{ token: string | null; setCookie: string | null }>;
 };
 
-// Transient sign-in cookies. Over https they take the __Host- prefix (Secure, Path=/, no Domain) so a
-// sibling *.dashfordevs.com host cannot plant them; plain http localhost cannot set Secure, so it
-// keeps the bare names.
+// Transient sign-in cookies. Over https at a host's root they take the __Host- prefix (Secure, Path=/, no
+// Domain) so a sibling *.dashfordevs.com host cannot plant them. Under a base path (several dashboards on one
+// host) __Host- is impossible (it demands Path=/): every cookie, the session's included, takes __Secure- and
+// Path=<basePath>, so one dashboard never receives or overwrites another's. Plain http localhost cannot set
+// Secure, so it keeps the bare names.
 const TRANSIENT_AGE = 600;
 const REFRESH_WINDOW = 60;
+// Clock skew allowed on the ID token's exp/iat, in seconds.
+const ID_TOKEN_SKEW = 120;
+
+/** "/asiro" from "/asiro/" or "asiro"; "" for the root or anything that is not a plain path. */
+export function normalizeBasePath(value: string | undefined | null): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  if (!/^(\/[A-Za-z0-9._~-]+)+$/.test(path) || path.split("/").some((p) => p === "." || p === "..")) return "";
+  return path;
+}
+
+function basePathFrom(baseUrl: string): string {
+  try {
+    return normalizeBasePath(new URL(baseUrl).pathname);
+  } catch {
+    return "";
+  }
+}
 
 function fromEnv(): DashboardAuthConfig {
   const env = process.env;
@@ -67,6 +95,7 @@ function fromEnv(): DashboardAuthConfig {
     baseUrl: env.APP_BASE_URL ?? "",
     sessionSecret: env.SESSION_SECRET ?? "",
     scopes: "openid profile email accounts:profile:read accounts:orgs:read",
+    ...(env.DASHBOARD_BASE_PATH ? { basePath: env.DASHBOARD_BASE_PATH } : {}),
   };
 }
 
@@ -75,24 +104,45 @@ type TokenResponse = { access_token: string; refresh_token?: string; expires_in:
 function claimsOf(idToken: string | undefined): Record<string, unknown> {
   if (!idToken) return {};
   try {
-    // Read, not verified: it arrived over TLS straight from the token endpoint in answer to a request
-    // authenticated with the client secret, so there is no third party to forge it.
+    // The signature is not checked: the token arrived over TLS straight from the token endpoint in answer to a
+    // request authenticated with the client secret (OpenID Connect Core 3.1.3.7). Who issued it, for whom and
+    // until when still are (idTokenProblem), so a token minted for another client is never accepted.
     const body = idToken.split(".")[1];
-    return JSON.parse(Buffer.from(body.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    const claims = JSON.parse(Buffer.from(body.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    return claims && typeof claims === "object" && !Array.isArray(claims) ? claims : {};
   } catch {
     return {};
   }
 }
 
+/** Why an ID token must be refused (issuer, audience, expiry), or null when it is good. */
+function idTokenProblem(claims: Record<string, unknown>, issuer: string, clientId: string, now: number): string | null {
+  const iss = typeof claims.iss === "string" ? claims.iss.replace(/\/+$/, "") : "";
+  if (iss !== issuer) return "issuer";
+  const aud = claims.aud;
+  const audiences = Array.isArray(aud) ? aud : [aud];
+  if (!clientId || !audiences.includes(clientId)) return "audience";
+  if (Array.isArray(aud) && aud.length > 1 && claims.azp !== undefined && claims.azp !== clientId) return "azp";
+  if (typeof claims.exp !== "number" || claims.exp + ID_TOKEN_SKEW < now) return "expired";
+  if (typeof claims.iat === "number" && claims.iat - ID_TOKEN_SKEW > now) return "issued_in_future";
+  return null;
+}
+
 export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}): DashboardAuth {
   const config: DashboardAuthConfig = { ...fromEnv(), ...overrides };
   const issuer = config.issuer.replace(/\/+$/, "");
-  const secure = !/^http:\/\/(localhost|127\.0\.0\.1)/.test(config.baseUrl || config.redirectUri);
-  const pre = secure ? "__Host-" : "";
+  const secure = !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(config.baseUrl || config.redirectUri);
+  const base = config.basePath !== undefined ? normalizeBasePath(config.basePath) : basePathFrom(config.baseUrl);
+  const pre = secure ? (base ? "__Secure-" : "__Host-") : "";
   const STATE = `${pre}dfd_oidc_state`;
   const VERIFIER = `${pre}dfd_oidc_verifier`;
   const NEXT = `${pre}dfd_oidc_next`;
-  const jar = (name: string, value: string, maxAge: number) => cookieHeader(name, value, { secure, maxAge });
+  // At a root the session keeps its 0.4 name (signed-in people stay signed in); under a base path it is new.
+  const SESSION = base && secure ? `__Secure-${SESSION_COOKIE}` : SESSION_COOKIE;
+  const cookiePath = base || "/";
+  const jar = (name: string, value: string, maxAge: number) => cookieHeader(name, value, { secure, maxAge, path: cookiePath });
+  /** An app path (from safeLocalPath) as the browser must see it: under the base path. */
+  const under = (path: string) => (base ? (path === "/" ? `${base}/` : `${base}${path}`) : path);
 
   function redirect(location: string, cookies: string[] = [], status = 302): Response {
     const headers = new Headers({ Location: location });
@@ -120,6 +170,9 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
 
   function storedFrom(tokens: TokenResponse, previous: StoredSession | null): StoredSession {
     const claims = claimsOf(tokens.id_token);
+    if (tokens.id_token !== undefined && idTokenProblem(claims, issuer, config.clientId, Math.floor(Date.now() / 1000))) {
+      throw new Error("invalid id token");
+    }
     if (
       typeof tokens.access_token !== "string" ||
       !tokens.access_token ||
@@ -150,7 +203,7 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
   });
 
   function stored(req: Request): StoredSession | null {
-    const token = readCookie(req, SESSION_COOKIE);
+    const token = readCookie(req, SESSION);
     return token ? open(token, config.sessionSecret) : null;
   }
 
@@ -223,7 +276,7 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
       if (providerError) {
         const params = new URLSearchParams({ error: providerError });
         if (next !== "/") params.set("next", next);
-        return redirect(`/enter?${params}`, clear);
+        return redirect(`${under("/enter")}?${params}`, clear);
       }
 
       const code = url.searchParams.get("code");
@@ -248,12 +301,12 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
       } catch {
         return fail("exchange_failed", 502);
       }
-      return redirect(next, [...clear, jar(SESSION_COOKIE, seal(session, config.sessionSecret), SESSION_MAX_AGE)]);
+      return redirect(under(next), [...clear, jar(SESSION, seal(session, config.sessionSecret), SESSION_MAX_AGE)]);
     },
 
     async logout(req) {
       const session = stored(req);
-      const clear = jar(SESSION_COOKIE, "", 0);
+      const clear = jar(SESSION, "", 0);
       const status = req.method === "GET" ? 302 : 303;
 
       let endpoint: string | null = null;
@@ -265,11 +318,11 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
         endpoint = null;
       }
       // No end-session endpoint: this dashboard is signed out and accounts is not. Go home.
-      if (!endpoint) return redirect("/", [clear], status);
+      if (!endpoint) return redirect(under("/"), [clear], status);
 
       const target = new URL(endpoint);
       // Accounts registers `https://<host>/` and compares the path exactly, so the bare origin fails.
-      if (config.baseUrl) target.searchParams.set("post_logout_redirect_uri", new URL("/", config.baseUrl).href);
+      if (config.baseUrl) target.searchParams.set("post_logout_redirect_uri", new URL(under("/"), config.baseUrl).href);
       target.searchParams.set("client_id", config.clientId);
       if (session?.idToken) target.searchParams.set("id_token_hint", session.idToken);
       return redirect(target.toString(), [clear], status);
@@ -286,9 +339,9 @@ export function createDashboardAuth(overrides: Partial<DashboardAuthConfig> = {}
       if (s.expiresAt - Math.floor(Date.now() / 1000) >= REFRESH_WINDOW) return { token: s.access, setCookie: null };
       try {
         const next = await refreshed(s);
-        return { token: next.access, setCookie: jar(SESSION_COOKIE, seal(next, config.sessionSecret), SESSION_MAX_AGE) };
+        return { token: next.access, setCookie: jar(SESSION, seal(next, config.sessionSecret), SESSION_MAX_AGE) };
       } catch {
-        return { token: null, setCookie: jar(SESSION_COOKIE, "", 0) };
+        return { token: null, setCookie: jar(SESSION, "", 0) };
       }
     },
 

@@ -34,6 +34,9 @@
 import { DashApiError } from "./errors.js";
 import { isProductionBuild } from "./env.js";
 import { PAYMENTS_PAUSED, leaveCheckout } from "./paused.js";
+import { assertSafeTarget } from "./url-guard.js";
+
+const ADMIN_PATH = /\/api\/storefront\/admin\//;
 
 export interface NextFetchOptions {
   revalidate?: number | false;
@@ -57,6 +60,8 @@ export interface TransportSettings {
 
 export interface TransportClient {
   apiKey: string;
+  /** papi (or a local papi): the only origin the key is sent to. */
+  baseURL?: string;
   auth?: { _accessToken?: string | null } | null;
   insights?: { getVisitorId?: () => string } | null;
   getSessionId(): string;
@@ -205,6 +210,9 @@ export async function dashFetch<T = any>(
 ): Promise<T> {
   const { timeoutMs: callTimeout, retries: callRetries, ...rest } = options;
 
+  // The key (and a customer's token) only ever go to papi, over https, on a path no id can redirect.
+  assertSafeTarget(client.baseURL || "", url, (rest.method || "GET").toUpperCase());
+
   const headers: Record<string, string> = {
     "X-API-Key": client.apiKey,
     "Content-Type": "application/json",
@@ -249,6 +257,7 @@ export async function dashFetch<T = any>(
     isServerSide &&
     method === "GET" &&
     !headers["Authorization"] && // never cache personalized/authed reads
+    !ADMIN_PATH.test(url) && // secret-key admin reads (customers, orders, forms) never go to the shared Data Cache
     rest.cache === undefined && // respect explicit per-call cache choices
     rest.next === undefined
   ) {

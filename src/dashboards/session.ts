@@ -108,10 +108,13 @@ export function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-/** A host-only (no Domain), httpOnly, lax Set-Cookie value. `maxAge` 0 deletes it. */
-export function cookieHeader(name: string, value: string, opts: { secure: boolean; maxAge: number }): string {
+/**
+ * A host-only (no Domain), httpOnly, lax Set-Cookie value. `maxAge` 0 deletes it. `path` scopes it to one
+ * dashboard when several share a host (dashboards.dashfordevs.com/<slug>/); default `/`.
+ */
+export function cookieHeader(name: string, value: string, opts: { secure: boolean; maxAge: number; path?: string }): string {
   return (
-    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${opts.maxAge}` +
+    `${name}=${encodeURIComponent(value)}; Path=${opts.path || "/"}; HttpOnly; SameSite=Lax; Max-Age=${opts.maxAge}` +
     (opts.secure ? "; Secure" : "")
   );
 }
