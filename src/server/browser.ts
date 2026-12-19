@@ -22,6 +22,9 @@ export const assertServerOnlyKey = refuse;
 export const isSecretKey = refuse;
 export const maskKey = refuse;
 export const verifyTurnstile = refuse;
+export const AutomationsModule = refuse as unknown as new (...args: unknown[]) => never;
+export const verifyAutomationCall = refuse;
+export const verifyAutomationSignature = refuse;
 export default refuse;
 
 refuse();

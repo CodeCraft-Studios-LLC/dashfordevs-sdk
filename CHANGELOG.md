@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.5 (2026-12-19, needs a tag)
+
+Client dashboards and DashForDevs automations, both ways (`dash4devs/server`):
+
+- `createServerClient().automations`: `emit(event, data, { idempotencyKey, dashboard?, occurredAt? })` sends one
+  of the dashboard's own events (`client.created`, `visit.missed` ...) to papi
+  (`POST /automations/v1/dashboard-events`, the organization's secret key, an `Idempotency-Key`); every flow on
+  that trigger starts (answer `{id, trigger_type, runs, duplicate}`). `declare({events, actions})` and
+  `manifest()` tell automations, and read back, what the dashboard sends and the actions it answers. The
+  dashboard is `DASHBOARD_ID` unless given. A HIPAA organization sends ids only (`422`, code
+  `phi_not_allowed`, `details.fields`).
+- `verifyAutomationSignature(rawBody, header, { secret? })` and `verifyAutomationCall(rawBody, header,
+  { action })`: check a Call Dashboard request on the dashboard's own backend: `X-Dash4Devs-Signature`
+  (`t=<unix>,v1=<HMAC-SHA256(secret, "<t>.<body>")>`, at most five minutes old, compared in constant time) with
+  `DFD_AUTOMATIONS_SECRET`, and that the signed body is for this action, `DASHBOARD_ID` and `DFD_ORG_ID`.
+  WebCrypto only, so it runs on Node and edge runtimes.
+- `createServerClient()` is typed `ServerDashClient` (a `DashClient` with `automations`).
+
 ## 0.4.4 (2026-12-19, needs a tag)
 
 Security hardening for server-side and admin use (client dashboards and backends now call papi with the

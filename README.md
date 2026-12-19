@@ -79,6 +79,26 @@ A bundler building for a browser resolves `dash4devs/server` to a stub that thro
 (the `browser` export condition), so a client component that imports it fails the page at once instead
 of shipping the secret-key path. `createServerClient` also throws if it runs in a browser.
 
+Since 0.4.5 a client dashboard's backend works with DashForDevs automations both ways. Its own events start
+flows (the flow editor lists them under Dashboards), and a flow's Call Dashboard step posts to the dashboard's
+`/api/automations/<action>`, signed with the dashboard's Call Dashboard secret (`DFD_AUTOMATIONS_SECRET`, made in
+admin and shown once):
+
+```ts
+await dash.automations.emit("client.created", { client_id: client.id, plan: "weekly" },
+  { idempotencyKey: `client-${client.id}-created` });
+
+// app/api/automations/[action]/route.ts
+import { verifyAutomationCall } from "dash4devs/server";
+export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
+  const raw = await req.text();
+  const call = await verifyAutomationCall(raw, req.headers.get("x-dash4devs-signature"), { action: (await params).action });
+  if (!call) return new Response("Bad signature", { status: 401 });
+  // refuse a call.id you have seen; run once per call.idempotency_key
+  return Response.json({ ok: true });
+}
+```
+
 What the client will and won't send, whatever key it holds:
 
 - The key and a customer's token go only to papi (or a papi on `localhost`), over https. `dash._fetch`
@@ -179,7 +199,7 @@ both. Stripe only ever learns amounts, never what was bought.
 | `dash4devs/utils` | price, loyalty and bulk-discount helpers; `cdnImageUrl` |
 | `dash4devs/storage` | `storage`, `cookies`, `createStorage`, `StorageManager` |
 | `dash4devs/security` | `consoleWarningScript`, `printConsoleWarning`, `assertServerOnlyKey`, `maskKey` |
-| `dash4devs/server` | server only: `createServerClient` (the secret key from `DFD_SECRET_KEY` / `DEVDASH_SECRET_KEY`), `DashClient`, `assertServerOnlyKey`, `verifyTurnstile`; a browser bundle gets a stub that throws |
+| `dash4devs/server` | server only: `createServerClient` (the secret key from `DFD_SECRET_KEY` / `DEVDASH_SECRET_KEY`), `DashClient`, `assertServerOnlyKey`, `verifyTurnstile`, `automations` (emit, declare, manifest), `verifyAutomationCall`, `verifyAutomationSignature`; a browser bundle gets a stub that throws |
 | `dash4devs/dashboards` | a client dashboard's sign-in: `createDashboardAuth` (server: login, callback, logout, session, accessToken), `EnterScreen`, `safeLocalPath` |
 | `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `DashPayCSR` |
 | `dash4devs/styles/raw-html.css` | styles for API-rendered HTML |
