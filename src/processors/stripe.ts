@@ -177,6 +177,12 @@ export class StripeCSR {
    * Returns the same { token, descriptor } shape as Accept.js.
    */
   async tokenize(billing: StripeBilling = {}): Promise<{ token: string; descriptor: string }> {
+    const paymentMethod = await this._createPaymentMethod(billing);
+    return { token: paymentMethod.id, descriptor: "stripe.payment_method" };
+  }
+
+  /** The mounted card -> Stripe's PaymentMethod (its id, and the brand, last four and expiry it may show). */
+  async _createPaymentMethod(billing: StripeBilling): Promise<Record<string, any>> {
     if (!this._stripe || !this._fields.number) throw new Error("Mount the card fields first (dash.payment.mountCard).");
     const address: Record<string, string> = {};
     if (billing.zip) address.postal_code = billing.zip;
@@ -195,7 +201,7 @@ export class StripeCSR {
       },
     });
     if (error || !paymentMethod?.id) throw new Error(error?.message || "Your card could not be read. Check it and try again.");
-    return { token: paymentMethod.id, descriptor: "stripe.payment_method" };
+    return paymentMethod;
   }
 }
 

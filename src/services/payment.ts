@@ -26,6 +26,9 @@
  * Dash Pay (2026-12-14, slug "dash-pay"): Stripe Connect on the store's own connected account. mountCard() works
  * as for Stripe (with Link on); mountPaymentElement() and mountExpressCheckout() add the Payment Element and the
  * Apple Pay / Google Pay / Link buttons. Every path ends in a PaymentMethod id that charge() takes as before.
+ *
+ * Tyche Pay (2026-12-22, slug "tyche-pay"): mountCard() and tokenize(billing) exactly as for Stripe. It only charges:
+ * authorize(), capture() and void() are refused by the API.
  */
 
 import type { DashClient } from "../client.js";
@@ -46,6 +49,7 @@ import type {
 import { AuthorizeNetCSR } from "../processors/authorize-net.js";
 import { QuickBooksCSR } from "../processors/quickbooks.js";
 import { StripeCSR, type StripeBilling, type StripeCardState, type StripeCardTargets, type StripeFieldStyle } from "../processors/stripe.js";
+import { TychePayCSR } from "../processors/tyche-pay.js";
 import { GooglePayCSR } from "../processors/google-pay.js";
 import {
   DashPayCSR,
@@ -160,9 +164,9 @@ export class PaymentModule {
     return (this._handler as AuthorizeNetCSR | QuickBooksCSR).tokenize(cardData as CardData) as Promise<PaymentToken>;
   }
 
-  /** Stripe and Dash Pay: true when the card is collected by mountCard() (or the Payment Element), not raw inputs. */
+  /** Stripe, Tyche Pay and Dash Pay: true when the card is collected by mountCard() (or the Payment Element), not raw inputs. */
   get usesCardElements(): boolean {
-    return this._processor?.slug === "stripe" || this._processor?.slug === "dash-pay";
+    return ["stripe", "tyche-pay", "dash-pay"].includes(this._processor?.slug ?? "");
   }
 
   /** The store takes payments with Dash Pay. */
@@ -186,14 +190,14 @@ export class PaymentModule {
   }
 
   /**
-   * Stripe: mount the card number, expiry and CVC fields (Stripe Elements) into
+   * Stripe and Tyche Pay: mount the card number, expiry and CVC fields (Stripe Elements) into
    * the site's own containers, styled by `options.style`. Returns unmount().
    * Call after load(). Authorize.net sites keep their own inputs + tokenize(cardData).
    */
   mountCard(targets: StripeCardTargets, options: StripeFieldStyle = {}, onChange?: (state: StripeCardState) => void): () => void {
     if (!this._loaded || !this._handler) throw new Error("Call dash.payment.load() first.");
     if (!(this._handler instanceof StripeCSR)) {
-      throw new Error(`mountCard() is for Stripe; this store uses ${this._processor?.slug}. Use tokenize(cardData).`);
+      throw new Error(`mountCard() is for Stripe and Tyche Pay; this store uses ${this._processor?.slug}. Use tokenize(cardData).`);
     }
     return this._handler.mount(targets, options, onChange);
   }
@@ -376,10 +380,12 @@ export class PaymentModule {
         return new QuickBooksCSR(config);
       case "stripe":
         return new StripeCSR(config as any);
+      case "tyche-pay":
+        return new TychePayCSR(config as any);
       case "dash-pay":
         return new DashPayCSR(config as any);
       default:
-        throw new Error(`Unsupported payment processor: ${slug}. Supported: authorize-net, stripe, dash-pay, quickbooks.`);
+        throw new Error(`Unsupported payment processor: ${slug}. Supported: authorize-net, stripe, tyche-pay, dash-pay, quickbooks.`);
     }
   }
 }

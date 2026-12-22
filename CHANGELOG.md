@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.6 (2026-12-22, needs a tag)
+
+- Tyche Pay (processor slug `tyche-pay`), a card processor for high-risk stores. `dash.payment.load()`,
+  `mountCard()` and `tokenize(billing)` work exactly as for Stripe, so a checkout that already uses
+  `usesCardElements` needs no change. The token's descriptor also carries the card's brand, last four and expiry
+  (never the number or CVC); pass it on with the token. `authorize()`, `capture()` and `void()` are refused:
+  Tyche Pay only charges and refunds.
+- `TychePayCSR` and `TychePayConfig` are exported from `dash4devs` and `dash4devs/processors`.
+
 ## 0.4.5 (2026-12-19, needs a tag)
 
 Client dashboards and DashForDevs automations, both ways (`dash4devs/server`):

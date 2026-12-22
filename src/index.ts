@@ -162,6 +162,8 @@ export { AuthorizeNetCSR } from "./processors/authorize-net.js";
 export { QuickBooksCSR } from "./processors/quickbooks.js";
 export { StripeCSR } from "./processors/stripe.js";
 export type { StripeBilling, StripeCardState, StripeCardTargets, StripeFieldStyle } from "./processors/stripe.js";
+export { TychePayCSR } from "./processors/tyche-pay.js";
+export type { TychePayConfig } from "./processors/tyche-pay.js";
 export { DashPayCSR } from "./processors/dash-pay.js";
 export type {
   DashPayButtonType,

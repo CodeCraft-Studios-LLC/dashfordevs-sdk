@@ -164,6 +164,9 @@ reach your site or DashForDevs.
 - **Authorize.net**: your own card inputs, then `tokenize({ cardNumber, expDate, cvv })`.
 - **Stripe** (the store's own keys): `mountCard({ number, expiry, cvc }, { style })` puts three card
   fields in your layout, then `tokenize(billing)`.
+- **Tyche Pay** (high-risk stores): the same as Stripe, `mountCard()` then `tokenize(billing)`. Pass the descriptor
+  along with the token: it carries the brand, last four and expiry that saved cards show. Tyche Pay only charges
+  and refunds, so `authorize()`, `capture()` and `void()` are refused.
 - **Dash Pay** (`isDashPay`): payments on the store's own Stripe account, run by DashForDevs.
   `mountCard()` works as for Stripe, or use the options below. `amount` is always the order total in
   dollars, the same number you charge.
@@ -201,7 +204,7 @@ both. Stripe only ever learns amounts, never what was bought.
 | `dash4devs/security` | `consoleWarningScript`, `printConsoleWarning`, `assertServerOnlyKey`, `maskKey` |
 | `dash4devs/server` | server only: `createServerClient` (the secret key from `DFD_SECRET_KEY` / `DEVDASH_SECRET_KEY`), `DashClient`, `assertServerOnlyKey`, `verifyTurnstile`, `automations` (emit, declare, manifest), `verifyAutomationCall`, `verifyAutomationSignature`; a browser bundle gets a stub that throws |
 | `dash4devs/dashboards` | a client dashboard's sign-in: `createDashboardAuth` (server: login, callback, logout, session, accessToken), `EnterScreen`, `safeLocalPath` |
-| `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `DashPayCSR` |
+| `dash4devs/processors` | `AuthorizeNetCSR`, `GooglePayCSR`, `QuickBooksCSR`, `StripeCSR`, `TychePayCSR`, `DashPayCSR` |
 | `dash4devs/styles/raw-html.css` | styles for API-rendered HTML |
 | `dash4devs/next` | Tag Manager for Next.js App Router: `DashHeadTags`, `DashBodyTags`, `DashTagScripts`, `dashVerification`, `dashTagsCsp`, `dashTagsRevalidate`, `loadDashTags` (needs `next`) |
 

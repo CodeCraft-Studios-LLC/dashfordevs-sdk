@@ -206,7 +206,7 @@ describe("Dash Pay", () => {
 
   it("refuses an unknown slug and names dash-pay among the supported ones", () => {
     const pay = moduleWith(DASH_PAY_CONFIG);
-    expect(() => pay._createHandler("square", {})).toThrow("Supported: authorize-net, stripe, dash-pay, quickbooks.");
+    expect(() => pay._createHandler("square", {})).toThrow("Supported: authorize-net, stripe, tyche-pay, dash-pay, quickbooks.");
   });
 
   it("amounts go to Stripe in cents", () => {
