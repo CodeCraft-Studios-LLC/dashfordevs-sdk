@@ -211,3 +211,13 @@ export type {
 } from "./services/portal.js";
 export { MEETING_CODE, MeetingsModule } from "./services/meetings.js";
 export type { GuestConsent, MeetingPreview, MeetingSeat } from "./services/meetings.js";
+export { RealEstateModule } from "./services/realestate.js";
+export type {
+  AlertInput, Brokerage, Building, BuildingCard, BuildingCollection, BuildingFloorPlan, BuildingOffers, BuildingsListOptions,
+  BuildingStatus, FactSource, InquiryInput, LandCard, LandParcel, LandStatus, Listing, ListingCard, ListingOffer,
+  ListingsListOptions, ListingStatus, Neighborhood, NeighborhoodCard, PropertyType, RealEstateAddress, RealEstateAgent,
+  RealEstateAgentCard, RealEstateArea, RealEstateBounds, RealEstateChecked, RealEstateConsent, RealEstateContact,
+  RealEstateDetails, RealEstateFile, RealEstateFilters, RealEstatePage, RealEstatePaging, RealEstatePicture, RealEstatePin,
+  RealEstatePoint, RealEstateResult, RealEstateSearch, RealEstateSearchOptions, RealEstateSent, RealEstateTour,
+  RealEstateVisitor, RentalRules, TourInput,
+} from "./services/realestate.js";

@@ -227,6 +227,36 @@ images: { remotePatterns: [
 ] }
 ```
 
+## Real estate
+
+For an organization of the Real Estate type: what its brokerage published in the dashboard, with the site's public key.
+
+```ts
+const { results, pins, bounds, filters } = await dash.realEstate.search({
+  area: ["edgewater", "brickell"], offer: "sale", beds_min: 2, price_max_cents: 150000000,
+  bbox: { west: -80.21, south: 25.75, east: -80.12, north: 25.82 },   // the map's box
+});
+const building = await dash.realEstate.buildings.get("five-park-miami-beach");
+const home = await dash.realEstate.buildings.home("five-park-miami-beach", "1802");
+// also: buildings.list, listings.list/get, neighborhoods.list/get, land.list/get, agents.list/get, brokerage()
+
+await dash.realEstate.sendInquiry({ name, email, message, listing: home.slug, turnstile_token });
+await dash.realEstate.requestTour({ name, email, building: building.slug, mode: "video", preferred_times });
+await dash.realEstate.createAlert({ name, email, consent: true, consent_text, filters });   // the search's own filters
+await dash.realEstate.stopAlerts(token);                                                    // the link in an alert email
+```
+
+- **`null` is "not confirmed", not zero:** show "Ask For Pricing" or leave the line out. `checked` holds the date and
+  the source of each fact shown.
+- Money is whole cents. Label a picture whose `kind` is `rendering` "Artist's rendering", and print a home's
+  `listing_firm` when it has one.
+- Send the forms from the browser, so the lead keeps the visitor's own address. The Turnstile token is checked once, by
+  DashForDevs, against the widget whose secret the organization saved as `TURNSTILE_SECRET_KEY`; `turnstileSecret`
+  is not used here.
+- `consent: true` only when the visitor ticked the box, with `consent_text` the exact words beside it.
+- Errors are `DashApiError` with papi's code: `validation_error` (`err.details.fields`), `captcha_required`,
+  `captcha_failed`, `not_found`, `lead_unavailable` (nothing was saved: ask them to try again).
+
 ## Tag Manager
 
 An organization adds its head tags (Google Analytics 4, Meta Pixel, site verification, its own

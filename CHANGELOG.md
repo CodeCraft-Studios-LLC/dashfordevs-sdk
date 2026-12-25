@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: real estate (2026-12-25; takes its number when it is released)
+
+- `dash.realEstate`, a brokerage's public side (papi `/api/storefront/realestate/...`, the site's public key):
+  `buildings.list/get/home`, `listings.list/get`, `neighborhoods.list/get`, `land.list/get`, `agents.list/get`,
+  `brokerage()` and `search()` (cards and map pins for the same filters in one answer), then `sendInquiry()`,
+  `requestTour()`, `createAlert()` and `stopAlerts()`. Every answer and input is typed. `null` means "not confirmed".
+  The forms wait up to 30 seconds and are never sent twice.
+
 ## 0.4.6 (2026-12-22, needs a tag)
 
 - Tyche Pay (processor slug `tyche-pay`), a card processor for high-risk stores. `dash.payment.load()`,

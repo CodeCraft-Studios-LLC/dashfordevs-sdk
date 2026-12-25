@@ -68,6 +68,7 @@ import { ShippingModule, TaxModule, MarketingModule, AffiliatesModule } from "./
 import { ChatModule } from "./services/chat.js";
 import { PortalModule } from "./services/portal.js";
 import { MeetingsModule } from "./services/meetings.js";
+import { RealEstateModule } from "./services/realestate.js";
 import { TrackingModule } from "./services/tracking.js";
 import { InsightsModule } from "./services/insights.js";
 import { UploadModule } from "./services/upload.js";
@@ -107,6 +108,8 @@ export class DashClient {
   readonly portal: PortalModule;
   /** Video visits on this site: a guest joins one of the organization's meetings (meet.dashfordevs.com). */
   readonly meetings: MeetingsModule;
+  /** A brokerage's buildings, homes, areas, land and agents; the search; inquiries, tours and alerts. */
+  readonly realEstate: RealEstateModule;
   readonly tracking: TrackingModule;
   readonly insights: InsightsModule;
   readonly contact: ContactModule;
@@ -229,6 +232,7 @@ export class DashClient {
     this.chat = new ChatModule(this);
     this.portal = new PortalModule(this);
     this.meetings = new MeetingsModule(this);
+    this.realEstate = new RealEstateModule(this);
     this.tracking = new TrackingModule(this);
     this.insights = new InsightsModule(this);
     this.contact = new ContactModule(this);
