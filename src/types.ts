@@ -445,6 +445,14 @@ export interface DashClientOptions {
   /** Kept for older code: "production" and "papi" both mean https://papi.dashfordevs.com. */
   target?: "production" | "papi";
   /**
+   * The website this site is, for an organization that runs several ("Publish to"): its domain
+   * ("asiroservices.com") or its id. Sent as `?website=` on the blog, page group, legal document and sitemap
+   * reads, which then answer only what is published there; papi refuses one it does not know (400,
+   * `unknown_website`). Default `process.env.NEXT_PUBLIC_DFD_WEBSITE`; without either, nothing is sent and
+   * papi answers for the organization's default website.
+   */
+  website?: string | null;
+  /**
    * The browser console "Stop" warning against self-XSS, printed once per page
    * when the client is created in a browser (never on localhost). On by
    * default; `false` turns it off, an object overrides its text.

@@ -10,6 +10,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { forWebsite } from "../core/config.js";
 import { DashApiError } from "../core/errors.js";
 import { verifyTurnstile } from "../security/index.js";
 import type {
@@ -84,7 +85,7 @@ export class SeoModule {
   /** SEO metadata for a blog post. */
   async blogPost(slug: string): Promise<BlogPostSeoResponse> {
     const url = `${this.client.baseURL}/api/storefront/seo/blog/${encodeURIComponent(slug)}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 }
 
@@ -151,7 +152,7 @@ export class BlogModule {
     const queryString = params.toString();
     const url = `${this.client.baseURL}/api/storefront/blog/posts${queryString ? `?${queryString}` : ""}`;
 
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** One post with full content. trackViews: "session" (default) | "always" | "none". */
@@ -162,19 +163,19 @@ export class BlogModule {
 
     const queryString = params.toString();
     const url = `${this.client.baseURL}/api/storefront/blog/posts/${encodeURIComponent(slug)}${queryString ? `?${queryString}` : ""}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** SEO metadata for a post. */
   async getSeo(slug: string): Promise<BlogPostSeoResponse> {
     const url = `${this.client.baseURL}/api/storefront/seo/blog/${encodeURIComponent(slug)}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** Active blog categories. */
   async listCategories(): Promise<BlogCategoriesListResponse> {
     const url = `${this.client.baseURL}/api/storefront/blog/categories`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /**
@@ -205,7 +206,7 @@ export class SitemapModule {
     [key: string]: any;
   }> {
     const url = `${this.client.baseURL}/api/storefront/sitemap`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 }
 
@@ -222,13 +223,13 @@ export class LegalModule {
   /** Published legal documents (title, slug, updated_at). */
   async list(): Promise<LegalDocumentsListResponse> {
     const url = `${this.client.baseURL}/api/storefront/legal`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** One legal document with content. */
   async get(slug: string): Promise<LegalDocumentResponse> {
     const url = `${this.client.baseURL}/api/storefront/legal/${encodeURIComponent(slug)}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 }
 

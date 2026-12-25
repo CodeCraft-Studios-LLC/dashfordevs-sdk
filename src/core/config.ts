@@ -126,6 +126,33 @@ export function resolveApiBase(options: ApiBaseOptions = {}): string {
   return DEFAULT_API_BASE;
 }
 
+/**
+ * The website this site is, in an organization that runs several: its domain or its id. The `website` option, else
+ * NEXT_PUBLIC_DFD_WEBSITE; null when neither is set, and `website: ""` or `null` turns the variable off.
+ */
+export function resolveWebsite(option?: string | null): string | null {
+  let value = option;
+  if (value === undefined) {
+    try {
+      // Written out, so Next.js puts the value in the browser bundle.
+      value = typeof process !== "undefined" ? process.env.NEXT_PUBLIC_DFD_WEBSITE : undefined;
+    } catch {
+      value = undefined;
+    }
+  }
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/**
+ * The URL of a read whose answer depends on the website (blog, page groups, legal documents, sitemap). With no
+ * website it is returned as it is. The website is in the URL, so nothing that caches by URL (Next's Data Cache)
+ * can mix two websites' answers.
+ */
+export function forWebsite(client: { website: string | null }, url: string): string {
+  if (!client.website) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}website=${encodeURIComponent(client.website)}`;
+}
+
 /** "papi" for papi, "custom" for a local papi. */
 export function describeApiBase(base: string): ApiTarget | "custom" {
   return stripSlash(base).startsWith(PAPI_BASE) ? "papi" : "custom";

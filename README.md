@@ -41,6 +41,30 @@ dash.target;   // "papi", or "custom" for a local papi
 dash.baseURL;  // the URL in use
 ```
 
+## Several websites, one organization
+
+An organization can run several websites and choose which one each blog post, page group, page and legal document is
+published to (the dashboard's "Publish to"). Tell the SDK which website a site is, by its domain, and it is served
+only what is published there. Since 0.5.0:
+
+```bash
+# .env.production of the site at asiroservices.com
+NEXT_PUBLIC_DFD_WEBSITE=asiroservices.com
+```
+
+```ts
+const dash = new DashClient({ apiKey, website: "asiroservices.com" }); // or without the variable
+```
+
+It goes on the blog, page group, legal document and sitemap reads (`?website=`) and on no other call; products,
+categories, media, forms and carts are the organization's and the same on every site. `dash4devs build` reads the
+same variable and keeps each website's files apart on the CDN, so set it for the build as well as for the running
+site. A name the organization does not have is refused (`DashApiError` 400, code `unknown_website`), so when a
+website's domain changes in DashForDevs, change the variable with it; a website id never changes.
+
+Not set, nothing is sent: an organization with one site needs none of this, and one with several answers for its
+default website.
+
 ## Keys: public in the browser, secret on the server
 
 - `pk_*` public keys are safe in browser bundles (origin-checked by the API for live keys).
@@ -322,6 +346,7 @@ lists each line), `step_up_required` (publishing for a HIPAA organization needs 
 `dash4devs init | build | deploy | status`, unchanged. The API host follows
 `NEXT_PUBLIC_DEVDASH_API_URL`, `DASH4DEVS_API_URL`, then `DASH4DEVS_TARGET` (`production` | `papi`),
 then production. `build` still degrades to a plain `next build` when the CDN upload cannot run.
+`NEXT_PUBLIC_DFD_WEBSITE` names the website being built when the organization runs several (above).
 
 PostHog is loaded with `import("posthog-js")` exactly as in v1. Turbopack (Next 16's default)
 builds without `posthog-js` installed; webpack builds (Next 14/15) need `npm i posthog-js` or
@@ -332,7 +357,7 @@ builds without `posthog-js` installed; webpack builds (Next 14/15) need `npm i p
 ```bash
 npm ci
 npm run build        # tsc -> dist/
-npm test             # 668 tests: v1 vs v2 differential, contract fixtures, browser, React, CLI, surface
+npm test             # 846 tests: v1 vs v2 differential, contract fixtures, browser, React, CLI, surface
 npm run test:types   # compile-time: v2 assignable to every v1 declaration + storefront usage
 npm run lint
 npm run surface      # human-readable public-surface diff v1 -> v2

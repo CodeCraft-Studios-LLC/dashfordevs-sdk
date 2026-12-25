@@ -9,6 +9,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { forWebsite } from "../core/config.js";
 import type {
   FormGetResponse,
   FormSubmitPayload,
@@ -55,7 +56,7 @@ export class PageGroup {
     if (options.offset) params.append("offset", String(options.offset));
     const qs = params.toString();
     const url = `${this.client.baseURL}/api/storefront/content-types/${encodeURIComponent(this.slug)}${qs ? `?${qs}` : ""}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** Filter items client-side with a predicate or an object spec (top-level, then metadata, then custom_fields). */
@@ -86,7 +87,7 @@ export class PageGroup {
       throw new Error("pageGroup.get(itemSlug): itemSlug must be a non-empty string");
     }
     const url = `${this.client.baseURL}/api/storefront/content-types/${encodeURIComponent(this.slug)}/${encodeURIComponent(itemSlug)}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** First item matching the predicate, or null. */
@@ -112,7 +113,7 @@ export class PageGroupsModule {
   /** Every published Page Group (collection metadata, not items). */
   async list(): Promise<PageGroupListResponse> {
     const url = `${this.client.baseURL}/api/storefront/content-types`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   /** A fluent builder for one group. */
@@ -132,7 +133,7 @@ export class ContentTypesModule {
 
   async list(): Promise<PageGroupListResponse> {
     const url = `${this.client.baseURL}/api/storefront/content-types`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   async listItems(typeSlug: string, options: PageGroupAllOptions = {}): Promise<PageGroupItemsResponse> {
@@ -141,12 +142,12 @@ export class ContentTypesModule {
     if (options.offset) params.append("offset", String(options.offset));
     const qs = params.toString();
     const url = `${this.client.baseURL}/api/storefront/content-types/${encodeURIComponent(typeSlug)}${qs ? `?${qs}` : ""}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 
   async getItem(typeSlug: string, itemSlug: string): Promise<PageGroupItemResponse> {
     const url = `${this.client.baseURL}/api/storefront/content-types/${encodeURIComponent(typeSlug)}/${encodeURIComponent(itemSlug)}`;
-    return this.client._fetch(url);
+    return this.client._fetch(forWebsite(this.client, url));
   }
 }
 

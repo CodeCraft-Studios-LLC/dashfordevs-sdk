@@ -48,6 +48,8 @@ export interface PageGroupRow {
   plural_name: string;
   slug: string;
   items: number;
+  /** "Publish to": the websites it is shown on, by id; [] = every one. */
+  website_ids?: string[];
 }
 
 export interface PageItemInput {
@@ -60,6 +62,8 @@ export interface PageItemInput {
   seo_description: string;
   metadata: Record<string, any>;
   custom_fields: Record<string, any>;
+  /** "Publish to": the websites it is shown on, by id; [] = every one. Shown where its group is too. */
+  website_ids?: string[];
 }
 
 export interface PageItemRow extends PageItemInput {
@@ -281,6 +285,8 @@ export class AdminModule {
   // ─── Page groups (the site's CMS rows) ──────────────────────────────
   // Creates are idempotent: an existing slug answers 200 with that row.
   // updatePageItem merges `metadata` and `custom_fields` into what is there.
+  // `group` and `itemSlug` are slugs; an id works too, and is needed where two
+  // websites each have a row with that slug (the slug alone is then a 409).
   _pg(group?: string, item?: string, tail = ""): string {
     let path = "page-groups";
     if (group !== undefined) path += `/${encodeURIComponent(group)}/items`;
@@ -290,7 +296,12 @@ export class AdminModule {
   listPageGroups(): Promise<{ page_groups: PageGroupRow[] }> {
     return this._get(this._pg());
   }
-  createPageGroup(data: { name: string; slug?: string; plural_name?: string }): Promise<{ page_group: PageGroupRow }> {
+  createPageGroup(data: {
+    name: string;
+    slug?: string;
+    plural_name?: string;
+    website_ids?: string[];
+  }): Promise<{ page_group: PageGroupRow }> {
     return this._send(this._pg(), "POST", data);
   }
   listPageItems(group: string): Promise<{ items: PageItemRow[] }> {

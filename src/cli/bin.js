@@ -98,6 +98,7 @@ Account + projects (preview):
 Environment:
   DASH4DEVS_API_KEY     Secret key (sk_*) for your organization
   DASH4DEVS_API_URL     A local papi for development (default: https://papi.dashfordevs.com)
+  NEXT_PUBLIC_DFD_WEBSITE  The website this site is (its domain), when the organization runs several
   DASH4DEVS_TARGET      Kept for older setups: production and papi both mean papi
   DASH4DEVS_NO_ANIM     Set to turn off Biscuit's animations
 `);

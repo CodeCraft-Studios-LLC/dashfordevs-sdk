@@ -57,6 +57,20 @@ function parseEnvFile(filePath) {
   return out;
 }
 
+/**
+ * The website this folder builds (a domain or an id), for an organization that runs several: the same
+ * NEXT_PUBLIC_DFD_WEBSITE the built site reads, found where `next build` finds it. If the two differed, the
+ * site's files would go to the other website's folder.
+ */
+function websiteOf(cwd) {
+  if (process.env.NEXT_PUBLIC_DFD_WEBSITE !== undefined) return process.env.NEXT_PUBLIC_DFD_WEBSITE.trim();
+  for (const name of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+    const value = parseEnvFile(path.join(cwd, name)).NEXT_PUBLIC_DFD_WEBSITE;
+    if (value !== undefined) return value.trim();
+  }
+  return "";
+}
+
 export function loadConfig() {
   const cwd = process.cwd();
   const fromEnv = parseEnvFile(path.join(cwd, ".env"));
@@ -83,6 +97,7 @@ export function loadConfig() {
       merged.NEXT_PUBLIC_DEVDASH_API_URL || merged.DASH4DEVS_API_URL || merged.NEXT_PUBLIC_DASH4DEVS_API_URL
     ),
     cwd,
+    website: websiteOf(cwd),
     buildDir: merged.DASH4DEVS_BUILD_DIR || ".next",
     publicDir: merged.DASH4DEVS_PUBLIC_DIR || "public",
   };

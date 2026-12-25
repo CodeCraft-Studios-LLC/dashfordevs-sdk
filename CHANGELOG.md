@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 (2026-12-25, needs a tag)
+
+Several websites in one organization ("Publish to"): each blog post, page group, page and legal document goes to
+the websites chosen for it, and each site asks for its own.
+
+- `new DashClient({ apiKey, website: "asiroservices.com" })`: the site's domain (`www.` and case do not matter) or
+  its website id. Default `process.env.NEXT_PUBLIC_DFD_WEBSITE`; `website: ""` or `null` turns the variable off.
+  `dash.website` reads it back.
+- Sent as `?website=` on `dash.blog.*`, `dash.seo.blogPost`, `dash.pageGroups`, `dash.pageGroup(slug)`,
+  `dash.contentTypes`, `dash.legal` and `dash.sitemap`, and on nothing else. Those reads then answer only what is
+  published there. A name papi does not know is a `DashApiError` 400, code `unknown_website`.
+- Without a website every request is exactly what 0.4.6 sent. An organization that has websites then answers for
+  its default one; an organization with none ignores the option.
+- `dash4devs build` and `deploy` send the same variable on every asset CDN call, so each website's files and active
+  deploy are kept apart: two sites of one organization no longer overwrite each other's `public/` files. It is read
+  where `next build` reads it: the environment, then `.env.production.local`, `.env.local`, `.env.production`,
+  `.env`. Without it nothing changes.
+- `dash4devs status` works again: it read fields papi does not answer and stopped with an error. It shows the
+  active deploy and the asset prefix (of this website, when there is one).
+- Types: `website_ids` on `dash.admin`'s page groups and items. `group` and `itemSlug` may be ids, which is how to
+  name a row when two websites each have one with that slug.
+
 ## 0.4.6 (2026-12-22, needs a tag)
 
 - Tyche Pay (processor slug `tyche-pay`), a card processor for high-risk stores. `dash.payment.load()`,

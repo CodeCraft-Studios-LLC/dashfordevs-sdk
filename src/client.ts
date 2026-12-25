@@ -22,7 +22,7 @@
  */
 
 import { printConsoleWarning, findPublicSecretKeyVars, maskKey } from "./security/index.js";
-import { API_TARGETS, describeApiBase, resolveApiBase, type ApiTarget } from "./core/config.js";
+import { API_TARGETS, describeApiBase, resolveApiBase, resolveWebsite, type ApiTarget } from "./core/config.js";
 import { dashFetch, resolveFetch, DEFAULT_RETRIES, DEFAULT_TIMEOUT_MS, type DashFetchOptions, type TransportSettings } from "./core/transport.js";
 import { leaveCheckout } from "./core/paused.js";
 import { SDK_VERSION } from "./version.js";
@@ -80,6 +80,8 @@ export class DashClient {
   readonly apiKey: string;
   /** API base URL in use (no trailing slash) */
   readonly baseURL: string;
+  /** The website this site is, when its organization runs several (a domain or an id); null = not said. */
+  readonly website: string | null;
   /** SDK version */
   version: string;
   _sessionId: string | null;
@@ -197,6 +199,7 @@ export class DashClient {
 
     this.apiKey = apiKey;
     this.baseURL = resolveApiBase(opts);
+    this.website = resolveWebsite(opts.website);
     this._sessionId = null;
     this.version = SDK_VERSION;
     this._transport = {

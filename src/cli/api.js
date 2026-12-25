@@ -9,9 +9,14 @@
  * Every request is authenticated with the X-API-Key header. Errors surface as
  * Error("<status>: <message>") so the calling command can decide how to
  * present them.
+ *
+ * `website` (config.js) goes on every asset CDN call: papi keeps each website's
+ * files and active deploy apart. Without one the calls are what they always were.
  */
 
-export function createApi({ apiUrl, apiKey }) {
+export function createApi({ apiUrl, apiKey, website = "" }) {
+  const cdn = (name) => `/api/v1/cdn/${name}${website ? `?website=${encodeURIComponent(website)}` : ""}`;
+
   async function request(method, path, body) {
     const res = await fetch(`${apiUrl}${path}`, {
       method,
@@ -37,11 +42,11 @@ export function createApi({ apiUrl, apiKey }) {
   }
 
   return {
-    manifest: (payload) => request("POST", "/api/v1/cdn/manifest", payload),
-    confirmUpload: (sha256) => request("POST", "/api/v1/cdn/uploaded", { sha256 }),
-    activate: (deploy_id) => request("POST", "/api/v1/cdn/activate", { deploy_id }),
-    purge: (paths) => request("POST", "/api/v1/cdn/purge", { paths }),
-    status: () => request("GET", "/api/v1/cdn/status"),
+    manifest: (payload) => request("POST", cdn("manifest"), payload),
+    confirmUpload: (sha256) => request("POST", cdn("uploaded"), { sha256 }),
+    activate: (deploy_id) => request("POST", cdn("activate"), { deploy_id }),
+    purge: (paths) => request("POST", cdn("purge"), { paths }),
+    status: () => request("GET", cdn("status")),
     generateImageVariants: () => request("POST", "/api/storefront/admin/media/generate-variants"),
     videoPrepare: (key, heights) =>
       request("POST", "/api/storefront/admin/media/video-prepare", { key, heights }),

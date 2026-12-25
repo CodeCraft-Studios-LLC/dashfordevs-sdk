@@ -85,7 +85,13 @@ Optional overrides:
 DASH4DEVS_API_URL=https://papi.dashfordevs.com   # default
 DASH4DEVS_BUILD_DIR=.next                       # default
 DASH4DEVS_PUBLIC_DIR=public                     # default
+NEXT_PUBLIC_DFD_WEBSITE=asiroservices.com       # only when the organization runs several websites
 ```
+
+With `NEXT_PUBLIC_DFD_WEBSITE` each website's files go to a folder and an active
+deploy of its own, so two sites of one organization never overwrite each other's
+`public/` files. The built site reads the same variable to ask for its own posts
+and pages; put it where `next build` finds it.
 
 ### 3. Wire `assetPrefix` in `next.config.mjs`
 
@@ -160,8 +166,8 @@ keys.
 
 ### `dash4devs status`
 
-Shows your organization's currently active deployment and the last five
-deploys.
+Shows the currently active deployment: this website's when
+`NEXT_PUBLIC_DFD_WEBSITE` is set, else the organization's.
 
 ```bash
 npx dash4devs status
@@ -169,10 +175,7 @@ npx dash4devs status
 
 Output includes:
 - Active deploy ID
-- Activation timestamp
-- File count and total bytes
 - Asset prefix URL currently serving traffic
-- Recent deployment history with status badges
 
 ---
 

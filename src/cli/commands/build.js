@@ -84,6 +84,7 @@ export async function run(args) {
   const api = createApi(cfg);
 
   step("Auth", `key ${chalk.dim("····" + cfg.apiKey.slice(-4))} · ${cfg.apiUrl}`);
+  if (cfg.website) step("Website", chalk.dim(cfg.website));
 
   // Resolve the asset prefix BEFORE building.
   //
@@ -96,7 +97,7 @@ export async function run(args) {
   // simply never hydrates. Symptom is a page that renders but is frozen at its
   // pre-animation state, with images stuck on their LQIP placeholders.
   //
-  // The prefix is stable per org ({cdn}/cdn/orgs/{org_id}) and GET /cdn/status
+  // The prefix is stable per org, and per website when the organization runs several, and GET /cdn/status
   // returns it without needing a prior deploy, so we can just ask up front and
   // build with it baked in. Build-time and runtime then agree.
   let assetPrefix = null;
