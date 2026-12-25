@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased: real estate (2026-12-25; takes its number when it is released)
+## 0.6.0 (2026-12-25)
+
+Real estate. 0.5.0 is held for the `website` option, which is not released yet.
 
 - `dash.realEstate`, a brokerage's public side (papi `/api/storefront/realestate/...`, the site's public key):
   `buildings.list/get/home`, `listings.list/get`, `neighborhoods.list/get`, `land.list/get`, `agents.list/get`,
