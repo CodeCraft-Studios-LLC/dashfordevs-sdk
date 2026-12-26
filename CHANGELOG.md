@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (2026-12-25, needs a tag)
+## 0.7.0 (2026-12-26)
 
 Several websites in one organization ("Publish to"): each blog post, page group, page and legal document goes to
 the websites chosen for it, and each site asks for its own.
@@ -11,7 +11,7 @@ the websites chosen for it, and each site asks for its own.
 - Sent as `?website=` on `dash.blog.*`, `dash.seo.blogPost`, `dash.pageGroups`, `dash.pageGroup(slug)`,
   `dash.contentTypes`, `dash.legal` and `dash.sitemap`, and on nothing else. Those reads then answer only what is
   published there. A name papi does not know is a `DashApiError` 400, code `unknown_website`.
-- Without a website every request is exactly what 0.4.6 sent. An organization that has websites then answers for
+- Without a website every request is exactly what 0.6.0 sent. An organization that has websites then answers for
   its default one; an organization with none ignores the option.
 - `dash4devs build` and `deploy` send the same variable on every asset CDN call, so each website's files and active
   deploy are kept apart: two sites of one organization no longer overwrite each other's `public/` files. It is read
@@ -21,6 +21,16 @@ the websites chosen for it, and each site asks for its own.
   active deploy and the asset prefix (of this website, when there is one).
 - Types: `website_ids` on `dash.admin`'s page groups and items. `group` and `itemSlug` may be ids, which is how to
   name a row when two websites each have one with that slug.
+
+## 0.6.0 (2026-12-25)
+
+Real estate. 0.5.0 was held for the `website` option, which came out as 0.7.0.
+
+- `dash.realEstate`, a brokerage's public side (papi `/api/storefront/realestate/...`, the site's public key):
+  `buildings.list/get/home`, `listings.list/get`, `neighborhoods.list/get`, `land.list/get`, `agents.list/get`,
+  `brokerage()` and `search()` (cards and map pins for the same filters in one answer), then `sendInquiry()`,
+  `requestTour()`, `createAlert()` and `stopAlerts()`. Every answer and input is typed. `null` means "not confirmed".
+  The forms wait up to 30 seconds and are never sent twice.
 
 ## 0.4.6 (2026-12-22, needs a tag)
 

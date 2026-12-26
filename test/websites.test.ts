@@ -4,7 +4,7 @@
  */
 
 /**
- * 0.5.0: several websites in one organization. `website` (or NEXT_PUBLIC_DFD_WEBSITE) goes on the reads whose
+ * 0.7.0: several websites in one organization. `website` (or NEXT_PUBLIC_DFD_WEBSITE) goes on the reads whose
  * answer depends on it and on every asset CDN call of the CLI, and nowhere else. Unset, every request is the
  * one 0.4.6 sent.
  */
