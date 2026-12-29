@@ -145,6 +145,9 @@ What the client will and won't send, whatever key it holds:
   `details` (the parsed body, as v1), plus `code` (`body.error`, or `network_error`, `timeout`,
   `aborted`, `invalid_response`), `fields` (422 validation), `method`, `url` (no query string),
   `requestId` and `retryable`. A proxy's HTML error page is a `DashApiError`, not a `SyntaxError`.
+- A locked organization's site sends its visitors to https://dashfordevs.com. Every answer is
+  checked, errors included (papi's `X-DFD-Org-Locked: 1` header, or `organization.is_locked` in the
+  ping). It happens in the browser: a client made there also asks once when the page loads.
 - Server-side Next.js caching is unchanged from v1: anonymous GETs in production builds use the
   Data Cache with `revalidate: DASH4DEVS_REVALIDATE || 60` and tag `dash4devs`.
 

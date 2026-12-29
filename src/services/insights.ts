@@ -36,6 +36,7 @@
 
 import type { DashClient } from "../client.js";
 import type { OrderAttribution } from "../types.js";
+import { leaveLockedSite, saysLocked } from "../core/locked.js";
 import { referrerOrigin, safePageUrl, safeToken, templatePath } from "../core/privacy.js";
 
 const VISITOR_KEY = "d4d_vid";
@@ -483,9 +484,14 @@ export class InsightsModule {
         headers: { "Content-Type": "application/json", "X-API-Key": this.client.apiKey },
         body: payload,
         keepalive: true,
-      }).catch(() => {
-        this._queue.unshift(...events);
-      });
+      }).then(
+        (res) => {
+          if (saysLocked(res?.headers)) leaveLockedSite();
+        },
+        () => {
+          this._queue.unshift(...events);
+        }
+      );
     } catch {
       this._queue.unshift(...events);
     }

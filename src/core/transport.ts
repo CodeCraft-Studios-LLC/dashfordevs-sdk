@@ -19,20 +19,22 @@
  *     `next: { revalidate: DASH4DEVS_REVALIDATE || 60, tags: ["dash4devs"] }`.
  *   - errors: Error with `.status` and `.details`, message from
  *     `body.message || body.error || "API request failed"`.
- *   - a 403 `banned` sends the browser to /banned; a locked organization sends
- *     it to codecraftstudios.net.
+ *   - a 403 `banned` sends the browser to /banned.
  *
  * Added in v2:
  *   - a timeout on every request (default 15 s);
  *   - retries for GET/HEAD only (idempotent) on network errors, timeouts and
  *     408/425/429/502/503/504, with backoff and Retry-After (capped). Writes are
  *     never retried: a repeated POST could charge a card twice;
+ *   - every answer, errors included, is checked for a locked organization, which
+ *     sends the browser to dashfordevs.com (core/locked.ts);
  *   - one error type (DashApiError) for HTTP, network, timeout and non-JSON
  *     responses, instead of a raw SyntaxError when a proxy answers with HTML.
  */
 
 import { DashApiError } from "./errors.js";
 import { isProductionBuild } from "./env.js";
+import { leaveLockedSite, saysLocked } from "./locked.js";
 import { PAYMENTS_PAUSED, leaveCheckout } from "./paused.js";
 import { assertSafeTarget } from "./url-guard.js";
 
@@ -305,7 +307,10 @@ export async function dashFetch<T = any>(
       throw error;
     }
 
-    if (attempt < maxRetries && RETRY_STATUSES.has(response.status) && !(await isDeliberateUnavailable(response))) {
+    // Before any retry: a locked organization's visitor leaves on the first answer.
+    const leaving = saysLocked(response.headers) && leaveLockedSite();
+
+    if (!leaving && attempt < maxRetries && RETRY_STATUSES.has(response.status) && !(await isDeliberateUnavailable(response))) {
       const wait = retryAfterMs(response) ?? backoffMs(attempt);
       try {
         await response.body?.cancel?.();
@@ -323,6 +328,9 @@ export async function dashFetch<T = any>(
 async function handleResponse<T>(response: Response, method: string, url: string): Promise<T> {
   const requestId = response.headers?.get?.("x-request-id") ?? null;
   const { data, parsed } = await readBody(response);
+
+  // papi's ping also says it in the body (the header is checked in dashFetch, before retries).
+  if (!saysLocked(response.headers) && saysLocked(null, data)) leaveLockedSite();
 
   if (!response.ok) {
     const body = parsed && data && typeof data === "object" ? data : {};
@@ -362,12 +370,6 @@ async function handleResponse<T>(response: Response, method: string, url: string
       url,
       requestId,
     });
-  }
-
-  // Organization locked: send the storefront to codecraftstudios.net (v1 behaviour).
-  if (data && data.organization?.is_locked && typeof window !== "undefined") {
-    window.location.href = "https://www.codecraftstudios.net";
-    return data as T;
   }
 
   return data as T;

@@ -2720,7 +2720,7 @@ export interface HealthStatus {
   reachable: boolean;
   /** Show a maintenance page (operator maintenance_mode OR backend down)? */
   maintenance: boolean;
-  /** Org is locked (billing/suspension). Reported for info; lock still redirects via _fetch. */
+  /** Org is locked (billing/suspension). In a browser the visitor is also sent to dashfordevs.com. */
   locked: boolean;
   /** "operator" | "timeout" | "unreachable" | "http_5xx" | null */
   reason: string | null;

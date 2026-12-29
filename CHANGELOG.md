@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 (2026-12-28)
+
+A locked organization's site sends its visitors to https://dashfordevs.com (it was codecraftstudios.net).
+
+- Every answer from DashForDevs is checked, errors included, not only the ping on page load: papi says it with the
+  `X-DFD-Org-Locked: 1` header. File uploads, analytics and `checkHealth()` are checked too.
+- `checkHealth().locked` is also true when only the header says it.
+- Nothing changes for an organization that is not locked.
+
 ## 0.7.0 (2026-12-26)
 
 Several websites in one organization ("Publish to"): each blog post, page group, page and legal document goes to

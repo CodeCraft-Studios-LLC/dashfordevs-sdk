@@ -24,6 +24,7 @@
 import { printConsoleWarning, findPublicSecretKeyVars, maskKey } from "./security/index.js";
 import { API_TARGETS, describeApiBase, resolveApiBase, resolveWebsite, type ApiTarget } from "./core/config.js";
 import { dashFetch, resolveFetch, DEFAULT_RETRIES, DEFAULT_TIMEOUT_MS, type DashFetchOptions, type TransportSettings } from "./core/transport.js";
+import { leaveLockedSite, saysLocked } from "./core/locked.js";
 import { leaveCheckout } from "./core/paused.js";
 import { SDK_VERSION } from "./version.js";
 import type {
@@ -410,10 +411,8 @@ export class DashClient {
   async _checkLockStatus(): Promise<void> {
     try {
       const res: any = await this.ping();
-      if (res.organization?.is_locked) {
-        window.location.href = "https://www.codecraftstudios.net";
-        return;
-      }
+      // A locked organization: the transport has already sent the page to dashfordevs.com.
+      if (res.organization?.is_locked) return;
       // The store paused payments (2026-11-30): nobody stays on a checkout page.
       if (res.payments_paused === true) leaveCheckout();
     } catch {
@@ -523,7 +522,10 @@ export class DashClient {
         signal: controller?.signal,
       });
 
-      if (res.status >= 500) return down(`http_${res.status}`);
+      const lockedHeader = saysLocked(res.headers);
+      if (lockedHeader) leaveLockedSite();
+
+      if (res.status >= 500) return { ...down(`http_${res.status}`), locked: lockedHeader };
 
       let data: any = null;
       try {
@@ -537,14 +539,15 @@ export class DashClient {
           ok: true,
           reachable: true,
           maintenance: false,
-          locked: false,
+          locked: lockedHeader,
           reason: `http_${res.status}`,
           message: null,
           until: null,
         };
       }
 
-      const locked = data.organization?.is_locked === true;
+      const locked = lockedHeader || saysLocked(null, data);
+      if (locked && !lockedHeader) leaveLockedSite();
       const m = data.maintenance && typeof data.maintenance === "object" ? data.maintenance : {};
       const inMaintenance =
         m.enabled === true || m.enabled === "true" || data.maintenance === true || data.maintenance_mode === true;

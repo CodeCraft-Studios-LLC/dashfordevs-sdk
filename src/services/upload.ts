@@ -12,6 +12,7 @@
  */
 
 import type { DashClient } from "../client.js";
+import { leaveLockedSite, saysLocked } from "../core/locked.js";
 import { resolveFetch } from "../core/transport.js";
 
 const ALLOWED_EXTENSIONS = new Set([
@@ -116,6 +117,7 @@ export class UploadModule {
       });
 
       xhr.addEventListener("load", () => {
+        if (saysLocked({ get: (name) => xhr.getResponseHeader(name) })) leaveLockedSite();
         if (xhr.status >= 200 && xhr.status < 300) {
           try {
             resolve(JSON.parse(xhr.responseText));
@@ -149,6 +151,7 @@ export class UploadModule {
     } catch {
       throw new Error("Network error during upload");
     }
+    if (saysLocked(res.headers)) leaveLockedSite();
     const text = await res.text();
     let data: any = null;
     try {
