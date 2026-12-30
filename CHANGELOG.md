@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.8.0 (2026-12-30)
+
+Sign-up consents, and the forms an order is waiting for. Nothing changes for a site that does not use them.
+
+- `dash.auth.requestOTP(email, options)` and `dash.auth.verifyOTP()` send the customer's agreements:
+  `accepted_terms`, `terms_version`, `privacy_version`, `acknowledged_privacy_notice` (the organization's
+  Notice of Privacy Practices), `privacy_notice_version` and `source` (type `SignupConsent`). On `verifyOTP`
+  they are a third argument, `verifyOTP(email, code, consent)`, or go beside the others,
+  `verifyOTP({ email, code, ...consent })`. Send the same ones to both calls: `requestOTP` records them only when
+  it creates the account, `verifyOTP` for any account once the code is right.
+- Only what is given is sent (a flag when `true`, a label when not empty): `requestOTP(email)`,
+  `requestOTP(email, { accepts_marketing, captcha_token })`, `verifyOTP(email, code)` and
+  `verifyOTP({ email, code })` send exactly what 0.7.1 sent.
+- An organization with HIPAA on refuses to create an account without `acknowledged_privacy_notice: true`: a
+  `DashApiError` 400 with `code` `privacy_notice_required` and, in `message`, the server's sentence to show the
+  customer (`details` is the whole body).
+- `useAuth()`: `requestOTP(email, options?)` and `loginWithOTP(email, code, consent?)` forward them;
+  `requestOTP` forwards `accepts_marketing` and `captcha_token` too, which it used to drop.
+- `customer.consents` (type `CustomerConsents`): `terms`, `privacy_notice` and `marketing`, each with what was
+  agreed to and when. On `dash.auth.getProfile()` and on `useAuth().customer`.
+- Orders of `dash.auth.getOrders()` and `getOrder(id)`: `approval_status` (`"pending"`, `"approved"`,
+  `"declined"` or `null`) and `forms` (type `OrderForm`), the forms the order's products need a provider to
+  review and whether this customer already sent each one (`submitted: null` = it could not be checked).
+- `dash.auth.getFormResponse(slug)`: what the signed-in customer sent on a form, for their own records
+  (`GET /api/storefront/forms/<slug>/response`): `{ form, response: { id, created_at, answers, signatures } }`,
+  types `FormResponseGetResponse`, `FormResponseRecord` and `FormResponseSignature`. Their own latest response
+  only; 404 `no_response` when there is none, 503 for an organization with HIPAA on.
+- Types: `SignupConsent`, `RequestOTPOptions`, `CustomerConsents` and `OrderForm` are exported from `dash4devs`.
+
 ## 0.7.1 (2026-12-28)
 
 A locked organization's site sends its visitors to https://dashfordevs.com (it was codecraftstudios.net).

@@ -182,6 +182,46 @@ information. v2 makes the SDK's own traffic safe without any code change:
   Klaviyo) still receive what the store passes them. On health catalogs, only send product names to
   vendors that are covered by a BAA.
 
+## Customer accounts: consents and order forms
+
+A sign-up form's checkboxes travel with the code. Send the same fields to both calls: `requestOTP` records
+them only when it creates the account, `verifyOTP` for any account once the code is right.
+
+```ts
+import { DashApiError, type SignupConsent } from "dash4devs";
+
+const consent: SignupConsent = {
+  accepted_terms: true, terms_version: "2026-12", privacy_version: "2026-12",
+  acknowledged_privacy_notice: true, privacy_notice_version: "npp-1.0", // the Notice of Privacy Practices
+  source: "signup",
+};
+try {
+  await dash.auth.requestOTP(email, { accepts_marketing, ...consent });
+  await dash.auth.verifyOTP(email, code, consent); // or verifyOTP({ email, code, ...consent })
+} catch (e) {
+  if (e instanceof DashApiError && e.code === "privacy_notice_required") showError(e.message);
+  else throw e;
+}
+```
+
+- Every field is optional and only what is given is sent (a flag when `true`, a label when not empty), so calls
+  without them are unchanged. Version labels: up to 32 characters of `A-Z a-z 0-9 . _ : -`.
+- An organization with HIPAA on refuses to create an account without `acknowledged_privacy_notice: true`:
+  `DashApiError` 400, `code` `privacy_notice_required`, `message` the server's sentence for the customer
+  (`details` is the whole body).
+- `useAuth()`: `requestOTP(email, options?)` and `loginWithOTP(email, code, consent?)` forward them.
+- `customer.consents` (`dash.auth.getProfile()`, `useAuth().customer`) answers what was agreed to and when:
+  `terms`, `privacy_notice` and `marketing` (type `CustomerConsents`).
+- Each order of `dash.auth.getOrders()` and `getOrder(id)` has `approval_status` (`"pending"`, `"approved"`,
+  `"declined"` or `null`) and `forms` (type `OrderForm`): the forms its products need a provider to review and
+  whether this customer already sent each one (`submitted: null` = it could not be checked).
+- `dash.auth.getFormResponse(slug)` reads back what the signed-in customer sent on a form, for their own
+  records: `{ form, response: { id, created_at, answers, signatures } }` (type `FormResponseGetResponse`).
+  `form` is the form as it is now (title and fields, to label the answers), `answers` is field name -> answer,
+  and each of `signatures` is `{ field_name, value }` (a typed name or the pad's `data:image/png` URL). Always
+  the customer's own latest response: 404 `no_response` when they have not sent it, 503 for an organization
+  with HIPAA on.
+
 ## Payments
 
 `dash.payment.load()` reads the store's active processor and loads only its library. Every processor

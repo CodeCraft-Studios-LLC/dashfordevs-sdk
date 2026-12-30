@@ -25,9 +25,12 @@ import type {
   Customer,
   CustomerOrdersResponse,
   CustomerProfileUpdate,
+  FormResponseGetResponse,
+  RequestOTPOptions,
   RestockRequest,
   RestockRequestResponse,
   SavedAddress,
+  SignupConsent,
 } from "../types.js";
 import { seg } from "../core/url-guard.js";
 
@@ -41,6 +44,21 @@ type AddressInput = {
   country?: string;
   is_main?: boolean;
 };
+
+/**
+ * Copy the sign-up consents into a request body: a flag only when it is
+ * `true`, a label or source only when it is a non-empty string. Without
+ * any of them the body is left exactly as it was.
+ */
+function addConsent(body: Record<string, any>, consent?: SignupConsent | null): void {
+  if (!consent || typeof consent !== "object") return;
+  if (consent.accepted_terms === true) body.accepted_terms = true;
+  if (consent.terms_version) body.terms_version = consent.terms_version;
+  if (consent.privacy_version) body.privacy_version = consent.privacy_version;
+  if (consent.acknowledged_privacy_notice === true) body.acknowledged_privacy_notice = true;
+  if (consent.privacy_notice_version) body.privacy_notice_version = consent.privacy_notice_version;
+  if (consent.source) body.source = consent.source;
+}
 
 export class AuthModule {
   client: DashClient;
@@ -241,11 +259,13 @@ export class AuthModule {
     });
   }
 
-  /** Email a one-time code. */
-  async requestOTP(
-    email: string,
-    options: { accepts_marketing?: boolean; captcha_token?: string } = {}
-  ): Promise<{ message: string; email: string }> {
+  /**
+   * Email a one-time code. The options may carry the sign-up consents
+   * (`accepted_terms`, `acknowledged_privacy_notice`, their version labels
+   * and `source`): they are recorded when this call creates the account. Send
+   * the same ones to `verifyOTP()`.
+   */
+  async requestOTP(email: string, options: RequestOTPOptions = {}): Promise<{ message: string; email: string }> {
     if (!email) {
       throw new Error("email is required");
     }
@@ -253,6 +273,7 @@ export class AuthModule {
     const body: Record<string, any> = { email };
     if (options.accepts_marketing !== undefined) body.accepts_marketing = options.accepts_marketing;
     if (options.captcha_token) body.captcha_token = options.captcha_token;
+    addConsent(body, options);
 
     const url = `${this.client.baseURL}/api/storefront/auth/request-otp`;
     return this.client._fetch(url, {
@@ -261,10 +282,21 @@ export class AuthModule {
     });
   }
 
-  /** Verify a one-time code: `verifyOTP({ email, code })` or `verifyOTP(email, code)`. */
-  verifyOTP(email: string, code: string): Promise<AuthTokenResponse>;
-  verifyOTP(options: { email: string; code: string }): Promise<AuthTokenResponse>;
-  async verifyOTP(arg: string | { email: string; code: string }, maybeCode?: string): Promise<AuthTokenResponse> {
+  /**
+   * Verify a one-time code: `verifyOTP({ email, code })` or `verifyOTP(email, code)`.
+   *
+   * The sign-up consents given to `requestOTP()` go here too, as a third
+   * argument or beside `email` and `code`: `verifyOTP(email, code, consent)`
+   * or `verifyOTP({ email, code, ...consent })`. They are recorded once the
+   * code is right.
+   */
+  verifyOTP(email: string, code: string, consent?: SignupConsent): Promise<AuthTokenResponse>;
+  verifyOTP(options: { email: string; code: string } & SignupConsent): Promise<AuthTokenResponse>;
+  async verifyOTP(
+    arg: string | ({ email: string; code: string } & SignupConsent),
+    maybeCode?: string,
+    maybeConsent?: SignupConsent
+  ): Promise<AuthTokenResponse> {
     const { email, code } =
       typeof arg === "string" ? { email: arg, code: maybeCode as string } : arg || ({} as { email: string; code: string });
 
@@ -273,6 +305,7 @@ export class AuthModule {
     }
 
     const body: Record<string, any> = { email, code };
+    addConsent(body, typeof arg === "string" ? maybeConsent : arg);
     // After login() answered `mfa_required` for a HIPAA organization: proof the password was right.
     if (this._mfaToken) body.mfa_token = this._mfaToken;
 
@@ -551,6 +584,28 @@ export class AuthModule {
 
     const qs = params.toString();
     const url = `${this.client.baseURL}/api/storefront/auth/orders${qs ? `?${qs}` : ""}`;
+    return this._withRefresh(() =>
+      this.client._fetch(url, {
+        headers: { Authorization: `Bearer ${this._accessToken}` },
+      })
+    );
+  }
+
+  /**
+   * What the signed-in customer sent on form `slug`, for their own records: the form (title and fields), their
+   * latest answers, their signatures and when it was sent. Only ever their own. Rejects with a `DashApiError`:
+   * 404 `not_found` (no such form), 404 `no_response` (they have not sent it), 401 (not signed in), 503 for an
+   * organization with HIPAA on.
+   */
+  async getFormResponse(slug: string): Promise<FormResponseGetResponse> {
+    if (!slug || typeof slug !== "string") {
+      throw new Error("auth.getFormResponse(slug): slug must be a non-empty string");
+    }
+    if (!this._accessToken) {
+      throw new Error("Not authenticated");
+    }
+
+    const url = `${this.client.baseURL}/api/storefront/forms/${seg(slug)}/response`;
     return this._withRefresh(() =>
       this.client._fetch(url, {
         headers: { Authorization: `Bearer ${this._accessToken}` },

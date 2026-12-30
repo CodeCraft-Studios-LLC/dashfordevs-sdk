@@ -24,6 +24,10 @@ import DefaultClient, {
   type SurveySchema,
   type DiscountStoreProduct,
   type PageGroupItem,
+  type CustomerConsents,
+  type OrderForm,
+  type RequestOTPOptions,
+  type SignupConsent,
 } from "../../dist/index.js";
 import { DashImage, type DashImageData, type DashImageProps } from "../../dist/react/DashImage.js";
 import { DashProvider, useCart, useDash, type DashImageData as RD } from "../../dist/react/index.js";
@@ -94,6 +98,17 @@ async function account() {
   const { customer } = await dash.auth.getProfile();
   const { orders } = await dash.auth.getOrders({ limit: 10 });
   const o: CheckoutOrder = orders[0];
+  const consent: SignupConsent = { accepted_terms: true, terms_version: "2026-12", acknowledged_privacy_notice: true, source: "signup" };
+  const otpOptions: RequestOTPOptions = { accepts_marketing: true, captcha_token: "c", ...consent };
+  await dash.auth.requestOTP("a@b.co", otpOptions);
+  await dash.auth.requestOTP("a@b.co", { accepts_marketing: true, captcha_token: "c" });
+  await dash.auth.verifyOTP("a@b.co", "123456");
+  await dash.auth.verifyOTP("a@b.co", "123456", consent);
+  await dash.auth.verifyOTP({ email: "a@b.co", code: "123456", ...consent });
+  const consents: CustomerConsents | undefined = customer.consents;
+  const approval: "pending" | "approved" | "declined" | null | undefined = o.approval_status;
+  const orderForms: OrderForm[] = o.forms || [];
+  void [consents, approval, orderForms];
   const { restock_requests } = await dash.auth.getRestockRequests();
   const rr: RestockRequest = restock_requests[0];
   const subs: CustomerSubscription[] = (await dash.subscriptions.list()).subscriptions;

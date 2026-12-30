@@ -1082,6 +1082,59 @@ export interface Customer {
   points: number;
   metadata: Record<string, any> | null;
   created_at: string;
+  /** What the customer agreed to and when. Optional: older API responses omit it. */
+  consents?: CustomerConsents;
+}
+
+/**
+ * The agreements a customer gives when an account is made, sent with
+ * `auth.requestOTP()` and `auth.verifyOTP()` (send the same fields on both:
+ * the first records them only when it creates the account, the second for any
+ * account once the code is right). Every field is optional and only the ones
+ * given are sent. Version labels: up to 32 characters of `A-Z a-z 0-9 . _ : -`.
+ */
+export interface SignupConsent {
+  /** The customer accepted the terms of service (and the privacy policy). */
+  accepted_terms?: boolean;
+  /** The label of the terms that were shown, e.g. "2026-12". */
+  terms_version?: string;
+  /** The label of the privacy policy that was shown. */
+  privacy_version?: string;
+  /**
+   * The customer acknowledged the organization's Notice of Privacy Practices.
+   * An organization with HIPAA on refuses to create an account without it:
+   * `DashApiError` 400, code `privacy_notice_required`.
+   */
+  acknowledged_privacy_notice?: boolean;
+  /** The label of the notice that was shown. */
+  privacy_notice_version?: string;
+  /** Where the consent was given, e.g. "signup" or "checkout". */
+  source?: string;
+}
+
+/** Options of `auth.requestOTP(email, options)`. */
+export interface RequestOTPOptions extends SignupConsent {
+  accepts_marketing?: boolean;
+  captcha_token?: string;
+}
+
+/** `customer.consents`: what the customer agreed to and when (`null` = never). */
+export interface CustomerConsents {
+  terms: {
+    accepted_at: string | null;
+    terms_version: string;
+    privacy_version: string;
+    source: string;
+  };
+  privacy_notice: {
+    acknowledged_at: string | null;
+    version: string;
+  };
+  marketing: {
+    accepts: boolean;
+    consent_at: string | null;
+    source: string;
+  };
 }
 
 export interface AuthTokenResponse {
@@ -1703,6 +1756,31 @@ export interface CheckoutOrder {
   referral_code?: string | null;
   /** Full customer name (first + last) — convenience field on extended order objects */
   customer_name?: string | null;
+  /**
+   * A provider's decision on an order that needs one: "pending", "approved" or
+   * "declined"; `null` when the order needs no approval. On the customer's
+   * own orders (`auth.getOrders()`, `auth.getOrder()`).
+   */
+  approval_status?: "pending" | "approved" | "declined" | null;
+  /**
+   * The forms this order's products need a provider to review, and whether
+   * this customer already sent each one. On the customer's own orders.
+   */
+  forms?: OrderForm[];
+}
+
+/** One form an order's products need, on `order.forms`. */
+export interface OrderForm {
+  form_id: string;
+  slug: string | null;
+  title: string | null;
+  /** What the form is for: "form", "intake" or "consent". */
+  kind: string | null;
+  /** Whether this customer already sent it; `null` when that could not be checked. */
+  submitted: boolean | null;
+  submitted_at: string | null;
+  /** The names of the order's products that need this form. */
+  products: string[];
 }
 
 export interface CheckoutCompleteResponse {
@@ -2447,6 +2525,29 @@ export interface FormSubmitResponse {
   redirect_url: string;
   /** Optional server-computed score (e.g. for screening forms). */
   score?: unknown;
+}
+
+/** One signature of a sent form: the name the customer typed, or the pad's `data:image/png;base64,...`. */
+export interface FormResponseSignature {
+  field_name: string;
+  value: string;
+}
+
+/** What a signed-in customer sent on a form, as `dash.auth.getFormResponse(slug)` answers it. */
+export interface FormResponseRecord {
+  id: string;
+  /** When it was sent (ISO 8601). */
+  created_at: string;
+  /** Field name -> answer, as kept. Signature fields are in `signatures`, not here. */
+  answers: Record<string, unknown>;
+  signatures: FormResponseSignature[];
+}
+
+export interface FormResponseGetResponse {
+  /** The form as it is now (title, fields): what to label the answers with. A closed form is still answered. */
+  form: FormSchema;
+  /** The customer's latest response to it. */
+  response: FormResponseRecord;
 }
 
 

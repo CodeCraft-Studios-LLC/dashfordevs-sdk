@@ -28,6 +28,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { DashClient } from "../client.js";
+import type { CustomerConsents, RequestOTPOptions, SignupConsent } from "../types.js";
 import { HipaaIdleGuard } from "./HipaaIdleGuard.js";
 
 export interface Customer {
@@ -39,6 +40,8 @@ export interface Customer {
   emailVerified: boolean;
   hasPassword?: boolean;
   metadata?: Record<string, any>;
+  /** What the customer agreed to and when, as the API answers it (absent on older API responses). */
+  consents?: CustomerConsents;
 }
 
 export interface AuthContextType {
@@ -52,8 +55,10 @@ export interface AuthContextType {
    * Rejects with guidance (v1 threw "register is not a function").
    */
   register: (email: string, password: string, additionalData?: Record<string, any>) => Promise<any>;
-  requestOTP: (email: string) => Promise<any>;
-  loginWithOTP: (email: string, code: string) => Promise<any>;
+  /** `options`: `accepts_marketing`, `captcha_token` and the sign-up consents, as `dash.auth.requestOTP`. */
+  requestOTP: (email: string, options?: RequestOTPOptions) => Promise<any>;
+  /** `consent`: the same sign-up consents given to `requestOTP`, as `dash.auth.verifyOTP`. */
+  loginWithOTP: (email: string, code: string, consent?: SignupConsent) => Promise<any>;
   /**
    * Set a password for the signed-in customer, or finish a first sign-in
    * after `passwordSetupRequired` (present at runtime; optional in the type
@@ -92,7 +97,7 @@ const CUSTOMER_KEY = "devdash_customer";
 
 function transformCustomer(data: any): Customer | null {
   if (!data) return null;
-  return {
+  const customer: Customer = {
     id: data.id,
     email: data.email,
     firstName: data.first_name || "",
@@ -102,6 +107,8 @@ function transformCustomer(data: any): Customer | null {
     hasPassword: data.has_password || false,
     metadata: data.metadata || {},
   };
+  if (data.consents) customer.consents = data.consents;
+  return customer;
 }
 
 function ls(): Storage | null {
@@ -195,7 +202,11 @@ export function AuthProvider({
     store.removeItem(customerKey);
   }, [accessKey, refreshTokenKey, customerKey]);
 
-  const requestOTP = useCallback(async (email: string) => client.auth.requestOTP(email), [client]);
+  const requestOTP = useCallback(
+    async (email: string, options?: RequestOTPOptions) =>
+      options ? client.auth.requestOTP(email, options) : client.auth.requestOTP(email),
+    [client]
+  );
 
   /** A completed sign-in: tokens and customer stored, state set, onLogin told. */
   const signedIn = useCallback(
@@ -210,10 +221,12 @@ export function AuthProvider({
   );
 
   const loginWithOTP = useCallback(
-    async (email: string, code: string) => {
+    async (email: string, code: string, consent?: SignupConsent) => {
       setIsLoading(true);
       try {
-        const response: any = await client.auth.verifyOTP({ email, code });
+        const response: any = consent
+          ? await client.auth.verifyOTP(email, code, consent)
+          : await client.auth.verifyOTP({ email, code });
         if (response && response.password_setup_required) {
           setPending({ step: "password_setup", email: response.email || email });
         } else if (response && response.access_token) {

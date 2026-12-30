@@ -234,3 +234,53 @@ describe("AuthModule refresh", () => {
     expect(calls.filter((c) => c.url.includes("/auth/"))).toHaveLength(1);
   });
 });
+
+describe("AuthProvider: sign-up consents", () => {
+  const CONSENT = { accepted_terms: true, terms_version: "2026-12", acknowledged_privacy_notice: true, privacy_notice_version: "npp-1.0", source: "signup" };
+  const CONSENTS = {
+    terms: { accepted_at: "2026-12-30T10:00:00Z", terms_version: "2026-12", privacy_version: "", source: "signup" },
+    privacy_notice: { acknowledged_at: "2026-12-30T10:00:00Z", version: "npp-1.0" },
+    marketing: { accepts: true, consent_at: "2026-12-30T10:00:00Z", source: "signup" },
+  };
+  const handler = (url: string) => {
+    if (url.endsWith("/auth/request-otp")) return { body: { message: "Verification code sent to your email", email: "a@b.co" } };
+    if (url.endsWith("/auth/verify-otp")) return { body: { ...SIGNED_IN, customer: { ...CUSTOMER, consents: CONSENTS } } };
+    return { body: { customer: CUSTOMER } };
+  };
+
+  it("requestOTP and loginWithOTP forward their options", async () => {
+    const { fetchMock, calls } = recorder(handler);
+    const dash = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const ctx = await mount(dash);
+    await act(async () => {
+      await ctx().requestOTP("a@b.co", { accepts_marketing: true, captcha_token: "c", ...CONSENT });
+      await ctx().loginWithOTP("a@b.co", "123456", CONSENT);
+    });
+    expect(calls.find((c) => c.url.endsWith("/auth/request-otp"))!.body).toEqual({ email: "a@b.co", accepts_marketing: true, captcha_token: "c", ...CONSENT });
+    expect(calls.find((c) => c.url.endsWith("/auth/verify-otp"))!.body).toEqual({ email: "a@b.co", code: "123456", ...CONSENT });
+    expect(ctx().isAuthenticated).toBe(true);
+    expect(ctx().customer.consents).toEqual(CONSENTS);
+  });
+
+  it("without options both send what they always sent", async () => {
+    const { fetchMock, calls } = recorder(handler);
+    const dash = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const ctx = await mount(dash);
+    await act(async () => {
+      await ctx().requestOTP("a@b.co");
+      await ctx().loginWithOTP("a@b.co", "123456");
+    });
+    expect(calls.find((c) => c.url.endsWith("/auth/request-otp"))!.body).toEqual({ email: "a@b.co" });
+    expect(calls.find((c) => c.url.endsWith("/auth/verify-otp"))!.body).toEqual({ email: "a@b.co", code: "123456" });
+  });
+
+  it("a customer without consents in the answer has no consents key", async () => {
+    const { fetchMock } = recorder(() => ({ body: SIGNED_IN }));
+    const dash = new V2.DashClient({ apiKey: "pk_test_x", fetch: fetchMock });
+    const ctx = await mount(dash);
+    await act(async () => {
+      await ctx().loginWithOTP("a@b.co", "123456");
+    });
+    expect("consents" in ctx().customer).toBe(false);
+  });
+});
